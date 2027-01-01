@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { GameState, ButtonState } from '@/types'
-import type { QuizData, QuestionResult, QuizSettings } from '@/types'
+import type { QuizData, QuestionResult, QuizProgress, QuizSettings } from '@/types'
 import { validate } from '@/services/answerValidator'
 import { useDebugStore } from '@/stores/debugStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -36,6 +36,11 @@ export const useGameStore = defineStore('game', () => {
 
   // 結果
   const results = ref<QuestionResult[]>([])
+
+  // プレイの識別子（Analytics用）。リセットまで保持し、中断復帰では保存した値を引き継ぐ
+  const quizSessionId = ref('')
+  // 中断復帰で復元した結果の件数（Analyticsへの二重送信を防ぐ）
+  const restoredResultCount = ref(0)
 
   // ============================================================================
   // Getters
@@ -241,6 +246,24 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /**
+   * 保存した途中経過を復元する。スコアは結果から数え直す
+   */
+  function restoreProgress(progress: QuizProgress): void {
+    results.value = []
+    correctCount.value = 0
+    incorrectCount.value = 0
+    for (const r of progress.results) {
+      recordResult(r.questionNumber, r.isCorrect, r.correctAnswer, [...r.userAnswers], r.skipped, r)
+    }
+    quizSessionId.value = progress.quizSessionId
+    restoredResultCount.value = results.value.length
+  }
+
+  function setQuizSessionId(id: string): void {
+    quizSessionId.value = id
+  }
+
+  /**
    * 解答送信処理
    * @returns 判定結果（isCorrect: 正解か, isFinal: この問題の解答が確定したか）。ANSWERING以外ではnull
    */
@@ -396,6 +419,8 @@ export const useGameStore = defineStore('game', () => {
     pendingTimesUntilPress.value = []
     pendingSubmissionTypes.value = []
     results.value = []
+    quizSessionId.value = ''
+    restoredResultCount.value = 0
   }
 
   return {
@@ -414,6 +439,8 @@ export const useGameStore = defineStore('game', () => {
     pendingTimesUntilPress,
     pendingSubmissionTypes,
     results,
+    quizSessionId,
+    restoredResultCount,
     // Getters
     totalQuestions,
     currentQuestionNumber,
@@ -431,6 +458,8 @@ export const useGameStore = defineStore('game', () => {
     recordResult,
     recordButtonPress,
     removeResult,
+    restoreProgress,
+    setQuizSessionId,
     handleAnswerSubmit,
     updateAnswerInput,
     initializeForQuestion,

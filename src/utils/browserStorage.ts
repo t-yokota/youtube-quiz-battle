@@ -17,3 +17,11 @@ export function writeStoredValue(key: string, value: string): void {
     logger.warn('[Storage] Write unavailable:', key)
   }
 }
+
+export function removeStoredValue(key: string): void {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    logger.warn('[Storage] Remove unavailable:', key)
+  }
+}

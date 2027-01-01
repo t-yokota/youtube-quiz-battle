@@ -1,11 +1,12 @@
 import { ref, shallowRef, shallowReadonly, onBeforeUnmount, watch } from 'vue'
-import type { QuizData, YouTubePlayerManager } from '@/types'
+import type { QuizData, QuizProgress, YouTubePlayerManager } from '@/types'
 import { GameState } from '@/types'
 import { useGameStore } from '@/stores/gameStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { extractQuizIdFromUrl, loadQuizData } from '@/services/quizDataLoader'
 import { createGameManager, type GameManager } from '@/services/gameManager'
 import { createAudioManager } from '@/services/audioManager'
+import { clearProgress, loadProgress, saveProgress } from '@/services/progressStorage'
 import { getErrorInfo } from '@/services/errorHandler'
 import { MAX_VOLUME_LEVEL } from '@/constants/audio'
 import { useGameLoop } from './useGameLoop'
@@ -37,6 +38,8 @@ export function useQuizSession() {
     { flush: 'sync' },
   )
   const quizData = ref<QuizData | null>(null)
+  // 読み込み時に見つかった途中経過。再開または破棄を選ぶと null になる
+  const savedProgress = shallowRef<QuizProgress | null>(null)
   const initError = ref<{ title: string; message: string } | null>(null)
   // 音声管理（App レベルで単一インスタンスを保持）
   const audioManager = createAudioManager()
@@ -74,6 +77,7 @@ export function useQuizSession() {
       if (disposed) return
       quizData.value = data
       gameStore.setQuizData(quizData.value)
+      savedProgress.value = loadProgress(currentQuizId, data)
       logger.log(`[useQuizSession] Quiz data loaded: ${quizData.value.questions.length} questions`)
     } catch (error) {
       if (disposed) return
@@ -84,6 +88,24 @@ export function useQuizSession() {
 
   // クイズデータを即時ロード開始
   initQuizData()
+
+  // 途中経過の保存。問題の結果が変わるたびに書き込み、結果画面に到達したら消す。
+  // LOADING / READY では、読み込み時に見つかった記録を選択前に消さないよう何もしない
+  watch(
+    [() => gameStore.currentState, () => gameStore.results],
+    ([state]) => {
+      if (!quizData.value || state === GameState.LOADING || state === GameState.READY) return
+      if (state === GameState.FINISHED || gameStore.results.length === 0) {
+        clearProgress(currentQuizId)
+        return
+      }
+      saveProgress(currentQuizId, quizData.value, {
+        results: gameStore.results,
+        quizSessionId: gameStore.quizSessionId,
+      })
+    },
+    { deep: true },
+  )
 
   // VideoPlayer 初期化完了時のハンドラ
   function handlePlayerReady(playerManager: YouTubePlayerManager) {
@@ -140,6 +162,23 @@ export function useQuizSession() {
     return true
   }
 
+  /** 「続きから」: 途中経過を復元し、タップの同期処理内で再生と音声の解錠まで行う */
+  function resumeSavedProgress(): boolean {
+    const progress = savedProgress.value
+    if (!progress || disposed || initError.value || gameStore.currentState !== GameState.READY)
+      return false
+    gameManager.value?.resumeProgress(progress)
+    audioManager.unlock()
+    savedProgress.value = null
+    return true
+  }
+
+  /** 「最初から」: 途中経過を破棄する */
+  function discardSavedProgress(): void {
+    clearProgress(currentQuizId)
+    savedProgress.value = null
+  }
+
   onBeforeUnmount(() => {
     disposed = true
     dataLoadController.abort()
@@ -158,6 +197,9 @@ export function useQuizSession() {
     handlePlayerReady,
     handlePlayerError,
     primeMedia,
+    savedProgress: shallowReadonly(savedProgress),
+    resumeSavedProgress,
+    discardSavedProgress,
     pressButton: () => gameManager.value?.handleButtonPress(),
     submitAnswer: (answer: string) => gameManager.value?.handleAnswerSubmit(answer),
     replay: () => gameManager.value?.handleReplay(),

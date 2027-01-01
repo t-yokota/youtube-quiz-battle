@@ -22,6 +22,7 @@ function normalizeCssValue(value: string | undefined): string | undefined {
 describe('実画面のレスポンシブスケール', () => {
   const mainStyles = readSource('src/assets/main.css')
   const app = readSource('src/App.vue')
+  const startDialog = readSource('src/components/dialogs/StartDialog.vue')
   const appHeader = readSource('src/components/common/AppHeader.vue')
   const videoPlayer = readSource('src/components/common/VideoPlayer.vue')
   const gameInfo = readSource('src/components/game/GameInfo.vue')
@@ -67,10 +68,9 @@ describe('実画面のレスポンシブスケール', () => {
   })
 
   it('開始画面とゲーム本体の文字だけを独立した文字unitへ移す', () => {
-    expect(selectorBlock(app, '.start-gate-action')).toContain(
-      'font-size: calc(0.9375 * var(--ui-font-unit))',
+    expect(selectorBlock(startDialog, '.note')).toContain(
+      'font-size: calc(0.75 * var(--ui-font-unit))',
     )
-    expect(selectorBlock(app, '.start-gate-action')).toContain('margin-bottom: 0.5rem')
     expect(selectorBlock(appHeader, '.wordmark')).toContain(
       'font-size: calc(0.8125 * var(--ui-font-unit))',
     )
@@ -91,13 +91,11 @@ describe('実画面のレスポンシブスケール', () => {
     )
   })
 
-  it('開始ゲートのコンセプト画像をアクセント単色と白下地付きで切り替えられる', () => {
-    const concept = selectorBlock(app, '.start-gate-concept')
-    const accentOnly = selectorBlock(app, '.start-gate-concept--accent-only::before')
-    const whiteFill = selectorBlock(app, '.start-gate-concept--white-fill::before')
-    const underlay = selectorBlock(app, '.start-gate-concept::before')
-    const mainArtwork = selectorBlock(app, '.start-gate-concept::after')
-    const conceptRules = [concept, accentOnly, whiteFill, underlay, mainArtwork].join('\n')
+  it('開始窓のコンセプト画像を白下地とアクセント色の線画で重ねる', () => {
+    const concept = selectorBlock(startDialog, '.start-concept')
+    const underlay = selectorBlock(startDialog, '.start-concept::before')
+    const mainArtwork = selectorBlock(startDialog, '.start-concept::after')
+    const conceptRules = [concept, underlay, mainArtwork].join('\n')
     const accentSvg = readSource('public/assets/images/quiz-battle-concept-line.svg')
     const underlaySvg = readSource('public/assets/images/quiz-battle-concept-fill-white.svg')
     const pathCount = (svg: string) => [...svg.matchAll(/<path\b/g)].length
@@ -111,18 +109,8 @@ describe('実画面のレスポンシブスケール', () => {
     expect(pathCount(underlaySvg)).toBe(19)
     expect(viewBox(accentSvg)).toBe('0 0 4346 4888')
     expect(viewBox(underlaySvg)).toBe('0 0 4338 4905')
-    expect(app).toContain(
-      "type StartGateConceptStyle = 'accent-only' | 'white-fill'",
-    )
-    expect(app).toMatch(
-      /const START_GATE_CONCEPT_STYLE: StartGateConceptStyle = '(?:accent-only|white-fill)'/,
-    )
-    expect(app).toMatch(
-      /class="start-gate-concept"\s+:class="`start-gate-concept--\$\{START_GATE_CONCEPT_STYLE\}`"\s+aria-hidden="true"/,
-    )
-    expect(concept).toContain('width: min(50%, calc(var(--ui-viewport-height) * 0.45))')
-    expect(accentOnly).toContain('display: none')
-    expect(whiteFill).toContain('display: block')
+    expect(startDialog).toContain('class="start-concept" aria-hidden="true"')
+    expect(concept).toContain('width: min(78%, calc(var(--ui-viewport-height) * 0.34))')
     expect(underlay).toContain('background-color: #fff')
     expect(conceptRules).not.toContain('filter:')
     expect(conceptRules).not.toContain('drop-shadow(')
