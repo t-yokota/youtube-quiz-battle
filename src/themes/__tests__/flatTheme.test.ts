@@ -102,7 +102,7 @@ describe('flatテーマ', () => {
       tokenValue(neumorphismTheme, '--surface-panel'),
     )
     expect(tokenValue(flatTheme, '--panel-border')).toBe('1px solid var(--color-line)')
-    expect(tokenValue(flatTheme, '--panel-shadow')).toBe('0 0 rgba(0, 0, 0, 0)')
+    expect(tokenValue(flatTheme, '--panel-shadow')).toBe('none')
     expect(tokenValue(flatTheme, '--row-shadow')).toBe('none')
     expect(flatTheme).not.toContain('gradient(')
   })
@@ -230,9 +230,7 @@ describe('flatテーマ', () => {
 
   it('芥子色の局所役割をオレンジ寄りにしてflatの実画面とプレビューだけへ適用する', () => {
     const uiAccent = '#e57613'
-    const startTokens = tokenMap(
-      ruleBody(flatTheme, "html[data-theme='flat'] .final-rate .pct"),
-    )
+    const startTokens = tokenMap(ruleBody(flatTheme, "html[data-theme='flat'] .final-rate .pct"))
     const chipTokens = tokenMap(
       ruleBody(
         flatTheme,

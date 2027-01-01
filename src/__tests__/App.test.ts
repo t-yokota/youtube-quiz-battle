@@ -769,7 +769,7 @@ it('1問目の途中で中断すると、窓でスキップを案内して記録
   const service = analytics()
   const player = await currentPlayer()
   expect(dialogText().replace(/\s/g, '')).toContain(
-    '途中だった第1問はスキップされ、次の問題から解答できます',
+    '途中だった第1問はスキップとなり、次の問題から解答できます',
   )
   startButton().click()
   expect(player.seekTo).toHaveBeenLastCalledWith(12)
@@ -822,6 +822,6 @@ it('窓の表示中も更新通知だけは操作でき、背面の操作は受�
 it('最後の問題の途中なら、次の問題を案内せずスキップだけを伝える', async () => {
   saveProgress('sample', quizFixture(), { results: [], videoTime: 55, quizSessionId: 'saved' })
   await reload()
-  expect(dialogText().replace(/\s/g, '')).toContain('途中だった第3問はスキップされます')
+  expect(dialogText().replace(/\s/g, '')).toContain('途中だった第3問はスキップとなります')
   expect(dialogText()).not.toContain('次の問題から')
 })

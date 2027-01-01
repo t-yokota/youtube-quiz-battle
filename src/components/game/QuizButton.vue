@@ -538,7 +538,7 @@ const handleButtonCheckToggle = () => {
   height: calc(4.5 * var(--button-unit));
   display: block;
   margin: 0 auto;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+  filter: var(--play-icon-filter, none);
 }
 
 /* ボタンエリア（縦スタック: 中央のボタン領域 + 右下のトグル） */

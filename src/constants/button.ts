@@ -1,3 +1,5 @@
+/** この距離（px）を超えて動いたら、3Dボタンの操作を早押しではなく回転として扱う */
+export const DRAG_THRESHOLD_PX = 8
 export type ButtonMode = '2d' | '3d'
 export type ButtonModelId = 'simple-round-v1' | 'waseda-style-v1'
 export interface ButtonSettings {

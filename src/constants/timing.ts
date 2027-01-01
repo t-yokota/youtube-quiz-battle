@@ -58,12 +58,6 @@ export const ANSWER_PANEL_RESULT_HOLD_MS = 1000
 export const BUTTON_CHECK_RELEASE_MS = 1800
 
 /**
- * ボタンチェック完了（STANDBY/TALKING 遷移）から動画再生開始までの遅延（ミリ秒）
- * 正解音（2秒）と動画音声の重なりを避け、チェック完了の「間」を作る。0 で即時再生
- */
-export const VIDEO_START_DELAY_MS = 1200
-
-/**
  * 開始ゲートでの動画ウォームアップ再生時間（ミリ秒）
  * ゲートタップ内で playVideo し、この時間だけ実再生してから停止 + 先頭へ戻す
  * （iOS にユーザー操作由来の再生実績を作り、以後の遅延 playVideo を許可させる）

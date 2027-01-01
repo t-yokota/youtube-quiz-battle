@@ -18,6 +18,8 @@ interface Options {
   modelId: ButtonModelId
   fitInitialRotation?: boolean
   fitContainer?: HTMLElement
+  /** 回転ドラッグを受け取る要素。canvasに重なる押下用ボタンも含む親を渡す（省略時はcanvas） */
+  dragSurface?: HTMLElement
   onError(error: unknown): void
   onTarget(rect: TargetRect): void
   onVisualWidth?(width: number): void
@@ -292,7 +294,7 @@ export function createButtonView(container: HTMLElement, options: Options) {
     fitPoints = collectFitPoints(model)
     container.appendChild(canvas)
     rotation = bindRotation(
-      canvas,
+      options.dragSurface ?? canvas,
       (dx, dy) => {
         if (!interactionEnabled) return
         modelRotations = {
@@ -315,9 +317,7 @@ export function createButtonView(container: HTMLElement, options: Options) {
         scene.updateMatrixWorld(true)
         const ray = new THREE.Raycaster()
         ray.setFromCamera(new THREE.Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), camera)
-        // 最前面だけを判定する。ランプやキャップの奥にある台座では開始できない。
-        const first = ray.intersectObject(model.root, true)[0]
-        return !!first && model.rotationTargets.includes(first.object)
+        return ray.intersectObject(model.root, true).length > 0
       },
     )
     canvas.addEventListener(

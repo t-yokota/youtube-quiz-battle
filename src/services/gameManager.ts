@@ -7,7 +7,6 @@ import {
   BUTTON_PUSHED_DURATION_MS,
   ANSWER_START_DELAY_MS,
   BUTTON_CHECK_RELEASE_MS,
-  VIDEO_START_DELAY_MS,
   GATE_WARMUP_PLAY_MS,
   SEEK_TOLERANCE_SEC,
   INTERNAL_SEEK_TIMEOUT_MS,
@@ -311,12 +310,9 @@ export class GameManager {
           this.audioManager?.playSound(SOUND_TYPE.CORRECT)
           this.externalPause.completeReplayReset()
           this.gameStore.transitionToState(GameState.TALKING)
-          // 動画再生開始は少し遅らせ、正解音と動画音声の重なりを避ける
-          this.scheduleButtonStep(() => {
-            // 外部停止中の再生要求は制御層で保留し、最後の停止解除後に開始する。
-            if (this.gameStore.currentState !== GameState.TALKING) return
-            this.playerControl.playVideo()
-          }, VIDEO_START_DELAY_MS)
+          // 正解音と同時に動画を始める。外部停止中の再生要求は制御層で保留し、
+          // 最後の停止解除後に開始する
+          this.playerControl.playVideo()
         }, BUTTON_CHECK_RELEASE_MS)
       } else if (stateAtPress === GameState.QUESTIONING) {
         // 点灯を先に表示し、押下からの待ち時間が終わってから解答を開始する。

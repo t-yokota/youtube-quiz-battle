@@ -99,7 +99,7 @@ async function applyUpdate() {
   border-radius: 0.5rem;
   background: #262626;
   color: #fff;
-  box-shadow: 0 3px 12px rgb(0 0 0 / 20%);
+  box-shadow: var(--toast-shadow, none);
   text-align: center;
 }
 

@@ -124,23 +124,9 @@ describe('lightテーマ', () => {
     expect(releasedShadow).not.toContain('0 0 0 0.375rem')
   })
 
-  it('Result行・再プレイ・モーダル・更新通知ボタンに明色面向けのシャドウを付ける', () => {
-    const rootTokens = tokenMap(ruleBody(lightTheme, ROOT_SELECTOR))
-
-    expect(rootTokens.get('--btn-replay-shadow')).toBe(
-      '0 0.125rem 0.375rem rgba(125, 53, 40, 0.24)',
-    )
-    expect(rootTokens.get('--row-shadow')).toBe('0 0.0625rem 0.25rem rgba(40, 42, 46, 0.1)')
-    expect(rootTokens.get('--btn-primary-shadow')).toBe(
-      '0 0.125rem 0.375rem rgba(40, 42, 46, 0.16)',
-    )
-  })
-
   it('局所アクセントをlightの実画面とプレビューだけへ適用する', () => {
     const uiAccent = '#e57613'
-    const startTokens = tokenMap(
-      ruleBody(lightTheme, "html[data-theme='light'] .final-rate .pct"),
-    )
+    const startTokens = tokenMap(ruleBody(lightTheme, "html[data-theme='light'] .final-rate .pct"))
     const chipTokens = tokenMap(
       ruleBody(
         lightTheme,
@@ -165,7 +151,6 @@ describe('lightテーマ', () => {
     expect(answerTokens.get('--color-accent')).toBe(uiAccent)
     expect(answerTokens.get('--btn-primary-bg')).toBe(uiAccent)
     expect(answerTokens.get('--btn-primary-text')).toBe('#ffffff')
-    expect(answerTokens.get('--panel-shadow')).toBe('0 0.125rem 0.375rem rgba(40, 42, 46, 0.06)')
     expect(toggleTokens.get('--color-accent')).toBe(uiAccent)
     expect(toggleTokens.get('--toggle-on-track-shadow')).toBe(
       'inset 0 1px 2px rgba(171, 84, 10, 0.12)',

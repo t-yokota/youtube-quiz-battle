@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ButtonState } from '@/types'
-import type { ButtonModelId } from '@/constants/button'
+import { DRAG_THRESHOLD_PX, type ButtonModelId } from '@/constants/button'
 import type { ButtonView } from './view'
 import type { TargetRect } from './contracts'
 import { logger } from '@/utils/logger'
@@ -22,6 +22,7 @@ const emit = defineEmits<{
   rotationChange: [rotated: boolean]
 }>()
 const host = ref<HTMLElement>()
+const surface = ref<HTMLElement>()
 const fitRegion = ref<HTMLElement>()
 const gameArea = shallowRef<HTMLElement>()
 // サイズ調整時だけtrueにして計測窓を再表示する。通常時は計測処理も停止する。
@@ -57,6 +58,7 @@ onMounted(async () => {
       modelId: props.modelId,
       fitInitialRotation: props.fitInitialRotation,
       fitContainer: fitRegion.value,
+      dragSurface: surface.value,
       onError: fail,
       onVisualWidth: (width) => emit('visualWidth', width),
       onRotationChange: (rotated) => emit('rotationChange', rotated),
@@ -124,7 +126,9 @@ function cancelPointer() {
   cancelled = true
 }
 function pointerMove(e: PointerEvent) {
-  if (pointer && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > 8) cancelled = true
+  // この距離を超えた操作は回転ドラッグ（rotation.ts）が引き継ぐ
+  if (pointer && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > DRAG_THRESHOLD_PX)
+    cancelled = true
 }
 function pointerUp(e: PointerEvent) {
   if (!pointer || pointer.id !== e.pointerId) return
@@ -158,6 +162,7 @@ defineExpose({ activate, resetView })
     <div ref="fitRegion" class="button-3d" :class="{ 'is-round': modelId === 'simple-round-v1' }">
       <Teleport :to="gameArea ?? 'body'" :disabled="!fitInitialRotation || !gameArea">
         <div
+          ref="surface"
           class="button-3d-surface"
           :class="{ 'is-game-canvas': fitInitialRotation && gameArea }"
           :inert="blocked || !ready || undefined"
@@ -259,6 +264,8 @@ defineExpose({ activate, resetView })
 }
 .button-hit:disabled {
   cursor: default;
+  /* 早押しできない間は、キャップからのドラッグも背後のcanvasで受ける */
+  pointer-events: none;
 }
 .button-hit:focus-visible {
   outline: 2px solid var(--color-focus);
