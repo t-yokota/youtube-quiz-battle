@@ -73,8 +73,8 @@ async function applyUpdate() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 0.875rem;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
   border: var(--panel-border);
   border-radius: 0.75rem;
   background: var(--surface-panel);
@@ -115,13 +115,22 @@ async function applyUpdate() {
 
 .pwa-update-dismiss,
 .pwa-update-action {
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
+  position: relative;
+  min-height: 32px;
+  padding: 0.25rem 0.625rem;
   border-radius: 0.5rem;
   font: inherit;
   font-size: calc(0.75 * var(--ui-font-unit));
   font-weight: 700;
   cursor: pointer;
+}
+
+/* 見た目は低く抑え、押せる範囲だけ上下に広げて44pxを確保する（borderの内側が基準） */
+.pwa-update-dismiss::after,
+.pwa-update-action::after {
+  position: absolute;
+  inset: -7px 0;
+  content: '';
 }
 
 .pwa-update-dismiss {
@@ -159,6 +168,8 @@ async function applyUpdate() {
   .pwa-update-prompt {
     align-items: stretch;
     flex-direction: column;
+    gap: 0.375rem;
+    padding-block: 0.625rem 0.5rem;
   }
 
   .pwa-update-actions {
