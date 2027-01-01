@@ -8,6 +8,8 @@ import type { QuizProgress } from '@/types'
 interface Props {
   isOpen: boolean
   progress: QuizProgress | null
+  /** 「続きから」でスキップになる、途中だった問題の番号 */
+  interruptedQuestionNumber: number | null
   totalQuestions: number
 }
 
@@ -25,6 +27,8 @@ useModalLayer(overlayRef, () => props.isOpen, {
   label: () => (props.progress ? '前回の続きがあります' : 'クイズを開始'),
   priority: 1500,
   focusContainer: true,
+  // 下部の更新通知は、窓を閉じなくても選べるようにする
+  companionSelector: '.pwa-update-prompt',
 })
 
 const completedCount = computed(() => props.progress?.results.length ?? 0)
@@ -56,6 +60,12 @@ const progressWidth = computed(() =>
                 <div class="progress-fill" :style="{ width: progressWidth }"></div>
               </div>
             </div>
+            <p v-if="interruptedQuestionNumber !== null" class="skip-note">
+              途中だった第{{ interruptedQuestionNumber }}問はスキップされ<template
+                v-if="interruptedQuestionNumber < totalQuestions"
+                >、<br />次の問題から解答できます</template
+              ><template v-else>ます</template>
+            </p>
             <div class="button-group">
               <button type="button" class="primary-button" @click="emit('resume')">続きから</button>
               <button type="button" class="restart-button" @click="emit('restart')">
@@ -183,6 +193,13 @@ const progressWidth = computed(() =>
   font-size: calc(0.75 * var(--ui-font-unit));
   line-height: 1.6;
   color: var(--color-text-dim);
+}
+
+.skip-note {
+  margin: 0;
+  font-size: calc(0.8125 * var(--ui-font-unit));
+  font-weight: 700;
+  line-height: 1.6;
 }
 
 .resume-progress {

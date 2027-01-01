@@ -12,10 +12,11 @@ import {
   SEEK_TOLERANCE_SEC,
   INTERNAL_SEEK_TIMEOUT_MS,
   END_SEEK_RETRY_MS,
+  TIME_EPSILON_SEC,
 } from '@/constants/timing'
-import { RESUME_LEAD_SEC } from '@/constants/progress'
 import type { useGameStore } from '@/stores/gameStore'
 import type { useSettingsStore } from '@/stores/settingsStore'
+import { findInterruptedQuestions } from '@/utils/interruptedQuestions'
 import { logger } from '@/utils/logger'
 import { createInternalPlayerControl, InternalPlayerControl } from './internalPlayerControl'
 import { createThresholdEngine, ThresholdEngine } from './thresholdEngine'
@@ -163,30 +164,28 @@ export class GameManager {
     this.gameStore.transitionToState(GameState.READY)
   }
 
+  /** 途中経過に保存する再生位置（最後に確認した正常な位置） */
+  getConfirmedVideoTime(): number {
+    return this.timeManager.getPreviousVideoTime()
+  }
+
   /**
    * 保存した途中経過から再開する（「続きから」のタップ内から呼ぶ）
-   * 確定済みの結果を復元し、未確定の最初の問題の前から再生する。
+   * 結果を復元し、記録した動画の位置から再生する。問題の途中だった場合、その問題は
+   * スキップとして記録し、次の問題が始まるまで早押しを受け付けない（TALKING のまま進む）。
    * iOS の再生許可を得るため、シークと再生はタップの同期処理内で行う
    */
   resumeProgress(progress: QuizProgress): void {
     if (this.destroyed || this.gameStore.currentState !== GameState.READY) return
 
+    const { questions } = this.quizData
+    const target = progress.videoTime
     this.gameStore.restoreProgress(progress)
-    this.thresholdEngine.consumeRecordedQuestions()
+    this.thresholdEngine.restoreConsumed(findInterruptedQuestions(questions, progress))
     this.externalPause.completeReplayReset()
 
-    const settled = new Set(this.gameStore.results.map((r) => r.questionNumber - 1))
-    const nextIndex = this.quizData.questions.findIndex((q) => !settled.has(q.index))
-    if (nextIndex === -1) {
-      // 最後の問題の確定後に中断した場合は、再生せず結果を表示する
-      this.gameStore.setCurrentQuestionIndex(this.quizData.questions.length - 1)
-      this.gameStore.transitionToState(GameState.FINISHED)
-      return
-    }
-
-    const previous = this.quizData.questions[nextIndex - 1]
-    const target = previous ? Math.max(previous.revealTime, previous.endTime - RESUME_LEAD_SEC) : 0
-    this.gameStore.setCurrentQuestionIndex(nextIndex - 1)
+    const startedCount = questions.filter((q) => q.startTime <= target + TIME_EPSILON_SEC).length
+    this.gameStore.setCurrentQuestionIndex(startedCount - 1)
     this.timeManager.updateCurrentVideoTime(target)
     this.timeManager.updatePreviousVideoTime(target)
     this.timeManager.beginInternalSeek(target)

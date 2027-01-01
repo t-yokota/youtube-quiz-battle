@@ -60,7 +60,9 @@ function parseProgress(raw: string, quizData: QuizData): QuizProgress | null {
     stored.fingerprint !== createFingerprint(quizData) ||
     typeof stored.quizSessionId !== 'string' ||
     !Array.isArray(stored.results) ||
-    stored.results.length === 0
+    typeof stored.videoTime !== 'number' ||
+    !Number.isFinite(stored.videoTime) ||
+    stored.videoTime < 0
   )
     return null
 
@@ -69,7 +71,7 @@ function parseProgress(raw: string, quizData: QuizData): QuizProgress | null {
   if (!results.every((result): result is QuestionResult => isQuestionResult(result, total)))
     return null
   if (new Set(results.map((r) => r.questionNumber)).size !== results.length) return null
-  return { results, quizSessionId: stored.quizSessionId }
+  return { results, videoTime: stored.videoTime, quizSessionId: stored.quizSessionId }
 }
 
 /** 有効な途中経過を返す。壊れた記録・古い記録は消して null を返す */

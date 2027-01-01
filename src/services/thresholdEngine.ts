@@ -152,9 +152,12 @@ export class ThresholdEngine {
   }
 
   /**
-   * 中断復帰用: 結果が確定済みの問題をすべて消費済みにし、再通過で出題しない
+   * 中断復帰用: 途中だった問題をスキップとして記録し、
+   * 結果が確定済みの問題をすべて消費済みにして再通過で出題しない
+   * @param interrupted 再開位置で既に始まっていた未確定の問題
    */
-  consumeRecordedQuestions(): void {
+  restoreConsumed(interrupted: readonly QuizQuestion[]): void {
+    for (const question of interrupted) this.recordSkippedQuestion(question.index, true)
     for (const result of this.gameStore.results) {
       this.consumed[result.questionNumber - 1] = { start: true, reveal: true, end: true }
     }

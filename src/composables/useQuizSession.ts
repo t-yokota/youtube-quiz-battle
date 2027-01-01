@@ -1,4 +1,4 @@
-import { ref, shallowRef, shallowReadonly, onBeforeUnmount, watch } from 'vue'
+import { computed, ref, shallowRef, shallowReadonly, onBeforeUnmount, watch } from 'vue'
 import type { QuizData, QuizProgress, YouTubePlayerManager } from '@/types'
 import { GameState } from '@/types'
 import { useGameStore } from '@/stores/gameStore'
@@ -9,6 +9,8 @@ import { createAudioManager } from '@/services/audioManager'
 import { clearProgress, loadProgress, saveProgress } from '@/services/progressStorage'
 import { getErrorInfo } from '@/services/errorHandler'
 import { MAX_VOLUME_LEVEL } from '@/constants/audio'
+import { PROGRESS_SAVE_INTERVAL_MS } from '@/constants/progress'
+import { findInterruptedQuestions } from '@/utils/interruptedQuestions'
 import { useGameLoop } from './useGameLoop'
 import { logger } from '@/utils/logger'
 
@@ -89,23 +91,43 @@ export function useQuizSession() {
   // クイズデータを即時ロード開始
   initQuizData()
 
-  // 途中経過の保存。問題の結果が変わるたびに書き込み、結果画面に到達したら消す。
-  // LOADING / READY では、読み込み時に見つかった記録を選択前に消さないよう何もしない
-  watch(
-    [() => gameStore.currentState, () => gameStore.results],
-    ([state]) => {
-      if (!quizData.value || state === GameState.LOADING || state === GameState.READY) return
-      if (state === GameState.FINISHED || gameStore.results.length === 0) {
-        clearProgress(currentQuizId)
-        return
-      }
-      saveProgress(currentQuizId, quizData.value, {
-        results: gameStore.results,
-        quizSessionId: gameStore.quizSessionId,
-      })
-    },
-    { deep: true },
-  )
+  // 途中経過の保存。結果や状態の変化・画面を離れる時に加え、再生位置を一定間隔で書き込む。
+  // 結果画面に到達したら消す。LOADING / READY では、読み込み時に見つかった記録を
+  // 選択前に消さないよう何もしない
+  let lastSavedVideoTime = -1
+  function persistProgress() {
+    const state = gameStore.currentState
+    const manager = gameManager.value
+    if (!quizData.value || !manager || state === GameState.LOADING || state === GameState.READY)
+      return
+    if (state === GameState.FINISHED) {
+      clearProgress(currentQuizId)
+      return
+    }
+    const videoTime = manager.getConfirmedVideoTime()
+    // 再生が始まる前は「続き」がないため保存しない
+    if (videoTime <= 0 && gameStore.results.length === 0) return
+    lastSavedVideoTime = videoTime
+    saveProgress(currentQuizId, quizData.value, {
+      results: gameStore.results,
+      videoTime,
+      quizSessionId: gameStore.quizSessionId,
+    })
+  }
+  watch([() => gameStore.currentState, () => gameStore.results], persistProgress, { deep: true })
+  const progressTimer = window.setInterval(() => {
+    // 停止中は同じ内容を書き続けない
+    if (gameManager.value?.getConfirmedVideoTime() !== lastSavedVideoTime) persistProgress()
+  }, PROGRESS_SAVE_INTERVAL_MS)
+  window.addEventListener('pagehide', persistProgress)
+  document.addEventListener('visibilitychange', persistProgress)
+
+  // 「続きから」でスキップになる、途中だった問題の番号（なければ null）
+  const interruptedQuestionNumber = computed(() => {
+    if (!quizData.value || !savedProgress.value) return null
+    const question = findInterruptedQuestions(quizData.value.questions, savedProgress.value).at(-1)
+    return question ? question.index + 1 : null
+  })
 
   // VideoPlayer 初期化完了時のハンドラ
   function handlePlayerReady(playerManager: YouTubePlayerManager) {
@@ -146,6 +168,7 @@ export function useQuizSession() {
     (error) => {
       if (!error || disposed) return
       gameLoop.stop()
+      window.clearInterval(progressTimer)
       gameManager.value?.destroy()
       gameManager.value = null
       playerManagerRef.value?.pauseVideo()
@@ -182,6 +205,9 @@ export function useQuizSession() {
   onBeforeUnmount(() => {
     disposed = true
     dataLoadController.abort()
+    window.clearInterval(progressTimer)
+    window.removeEventListener('pagehide', persistProgress)
+    document.removeEventListener('visibilitychange', persistProgress)
     gameLoop.stop()
     gameManager.value?.destroy()
     gameManager.value = null
@@ -198,6 +224,7 @@ export function useQuizSession() {
     handlePlayerError,
     primeMedia,
     savedProgress: shallowReadonly(savedProgress),
+    interruptedQuestionNumber,
     resumeSavedProgress,
     discardSavedProgress,
     pressButton: () => gameManager.value?.handleButtonPress(),

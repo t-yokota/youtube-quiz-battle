@@ -1,4 +1,8 @@
-import { ANSWER_START_DELAY_MS } from '@/constants/timing'
+import {
+  ANSWER_START_DELAY_MS,
+  STARTUP_GRACE_MS,
+  TIME_UPDATE_INTERVAL_MS,
+} from '@/constants/timing'
 import { createApp, nextTick, ref } from 'vue'
 import { createPinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -7,6 +11,7 @@ import { useGameStore } from '@/stores/gameStore'
 import { GameState, ButtonState } from '@/types'
 import { createAnalyticsService } from '@/services/analyticsService'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { PROGRESS_SAVE_INTERVAL_MS } from '@/constants/progress'
 import { loadProgress, saveProgress } from '@/services/progressStorage'
 import { useDebugStore } from '@/stores/debugStore'
 import { fakePlayer, quizFixture } from './helpers/gameFixture'
@@ -41,7 +46,7 @@ vi.mock('@/services/audioManager', () => ({
   }),
 }))
 vi.mock('virtual:pwa-register/vue', () => ({
-  useRegisterSW: () => ({ needRefresh: ref(false), updateServiceWorker: vi.fn() }),
+  useRegisterSW: () => ({ needRefresh, updateServiceWorker }),
 }))
 vi.mock('@/services/analyticsService', () => ({
   createAnalyticsService: vi.fn(() => ({
@@ -54,6 +59,8 @@ vi.mock('@/services/analyticsService', () => ({
     logAnswerSubmitted: vi.fn(),
   })),
 }))
+const needRefresh = ref(false)
+const updateServiceWorker = vi.fn(async () => {})
 let rejectAudioInit: (error: Error) => void
 const buttonView = vi.hoisted(() => ({
   setState: vi.fn(),
@@ -76,6 +83,7 @@ async function flush() {
 beforeEach(async () => {
   vi.useFakeTimers()
   localStorage.clear()
+  needRefresh.value = false
   vi.stubGlobal(
     'matchMedia',
     vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
@@ -647,6 +655,7 @@ it('iOSでは同期フォーカスでキーボードが開く前にボタン領�
 
 /** ページの再読み込みに相当する。localStorage だけを引き継いで App を作り直す */
 async function reload() {
+  window.dispatchEvent(new Event('pagehide'))
   app.unmount()
   document.querySelectorAll('.start-dialog').forEach((element) => element.remove())
   const pinia = createPinia()
@@ -655,6 +664,20 @@ async function reload() {
   store = useGameStore(pinia)
   await flush()
   expect(store.currentState).toBe(GameState.READY)
+}
+async function currentPlayer() {
+  return vi.mocked(createYouTubePlayerManager).mock.results.at(-1)!.value
+}
+/** シークと判定されない刻みで、動画を指定位置まで進める */
+async function playTo(time: number) {
+  const player = await currentPlayer()
+  await vi.advanceTimersByTimeAsync(STARTUP_GRACE_MS)
+  for (let t = player.getCurrentTime(); t < time; ) {
+    t = Math.min(time, t + 0.5)
+    player.seekTo(t)
+    await vi.advanceTimersByTimeAsync(TIME_UPDATE_INTERVAL_MS)
+  }
+  await flush()
 }
 const attempts = { timesUntilPress: [1.5], submissionTypes: ['manual' as const] }
 function dialogText() {
@@ -680,16 +703,17 @@ it('再読み込み後に「続きから」で結果と位置を復元し、解�
   await startQuiz()
   const sessionId = store.quizSessionId
   store.recordResult(1, true, '東京', ['東京'], false, attempts)
-  await flush()
+  await playTo(27)
   await reload()
   const service = analytics()
-  const player = await vi.mocked(createYouTubePlayerManager).mock.results.at(-1)!.value
+  const player = await currentPlayer()
   expect(dialogText()).toContain('前回の続きがあります')
   expect(dialogText().replace(/\s/g, '')).toContain('1/3問終了正解1問')
+  expect(dialogText()).not.toContain('スキップ')
 
   startButton().click()
   // iOSの再生許可のため、タップの同期処理内で再生まで進める
-  expect(player.seekTo).toHaveBeenLastCalledWith(24)
+  expect(player.seekTo).toHaveBeenLastCalledWith(27)
   expect(player.playVideo).toHaveBeenCalledOnce()
   await flush()
   expect(store.currentState).toBe(GameState.TALKING)
@@ -736,25 +760,68 @@ it('窓で選ぶ前の再読み込みでは記録を残し、結果画面に到�
   expect(loadProgress('sample', quizFixture())).toBeNull()
 })
 
-it('全問の確定後に中断した記録は、結果画面から再開し再プレイできる', async () => {
-  saveProgress('sample', quizFixture(), {
-    quizSessionId: 'saved',
-    results: [1, 2, 3].map((questionNumber) => ({
-      questionNumber,
-      isCorrect: false,
-      correctAnswer: '',
-      userAnswers: [],
-      skipped: true,
-      timesUntilPress: [],
-      submissionTypes: [],
-    })),
-  })
+it('1問目の途中で中断すると、窓でスキップを案内して記録した位置から再開する', async () => {
+  await startQuiz()
+  const sessionId = store.quizSessionId
+  await playTo(12)
+  expect(store.currentState).toBe(GameState.QUESTIONING)
   await reload()
-  startButton().click()
-  await flush()
-  expect(store.currentState).toBe(GameState.FINISHED)
-  expect(analytics().logQuizSessionCompleted).toHaveBeenCalledWith(
-    expect.objectContaining({ quizSessionId: 'saved', skippedCount: 3 }),
+  const service = analytics()
+  const player = await currentPlayer()
+  expect(dialogText().replace(/\s/g, '')).toContain(
+    '途中だった第1問はスキップされ、次の問題から解答できます',
   )
-  expect(dialogText()).toBe('')
+  startButton().click()
+  expect(player.seekTo).toHaveBeenLastCalledWith(12)
+  await flush()
+  expect(store.currentState).toBe(GameState.TALKING)
+  // 確定済みの結果がなくても、中断前のセッションの続きとして扱う
+  expect(store.quizSessionId).toBe(sessionId)
+  expect(service.logQuizSessionStarted).not.toHaveBeenCalled()
+  expect(service.logQuestionAnswered).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ questionIndex: 0, result: 'skipped' }),
+  )
+  await playTo(30)
+  expect(store.currentState).toBe(GameState.QUESTIONING)
+  expect(store.currentQuestionNumber).toBe(2)
+})
+
+it('再生位置は一定間隔と画面を離れる時に保存し、再生前は保存しない', async () => {
+  await startQuiz()
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(loadProgress('sample', quizFixture())).toBeNull()
+  await playTo(5)
+  await vi.advanceTimersByTimeAsync(PROGRESS_SAVE_INTERVAL_MS)
+  expect(loadProgress('sample', quizFixture())).toMatchObject({ results: [], videoTime: 5 })
+  await playTo(5.5)
+  window.dispatchEvent(new Event('pagehide'))
+  expect(loadProgress('sample', quizFixture())?.videoTime).toBe(5.5)
+})
+
+it('窓の表示中も更新通知だけは操作でき、背面の操作は受け付けない', async () => {
+  needRefresh.value = true
+  await flush()
+  const prompt = document.querySelector<HTMLElement>('.pwa-update-prompt')!
+  expect(prompt.closest('[inert]')).toBeNull()
+  const update = prompt.querySelector<HTMLButtonElement>('.pwa-update-action')!
+  update.focus()
+  expect(document.activeElement).toBe(update)
+  update.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }),
+  )
+  expect(document.activeElement).toBe(startButton())
+  host.querySelector<HTMLButtonElement>('[aria-label="設定を開く"]')!.click()
+  await flush()
+  expect(dialogText()).toContain('はじめる')
+  expect(host.querySelector('.app-container > main')!.closest('[inert]')).not.toBeNull()
+  update.click()
+  await flush()
+  expect(updateServiceWorker).toHaveBeenCalledWith(true)
+})
+
+it('最後の問題の途中なら、次の問題を案内せずスキップだけを伝える', async () => {
+  saveProgress('sample', quizFixture(), { results: [], videoTime: 55, quizSessionId: 'saved' })
+  await reload()
+  expect(dialogText().replace(/\s/g, '')).toContain('途中だった第3問はスキップされます')
+  expect(dialogText()).not.toContain('次の問題から')
 })
