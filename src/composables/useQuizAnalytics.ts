@@ -124,7 +124,7 @@ export function useQuizAnalytics(
       if (
         prev === GameState.READY &&
         next === GameState.TALKING &&
-        gameStore.restoredResultCount === 0
+        gameStore.quizSessionId === ''
       ) {
         gameStore.setQuizSessionId(createUuid())
         lastSentResultCount.value = 0

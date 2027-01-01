@@ -6,6 +6,7 @@ import type { QuizProgress } from '@/types'
 const KEY = 'yqb-progress:sample'
 const progress: QuizProgress = {
   quizSessionId: 'session',
+  videoTime: 27.5,
   results: [
     {
       questionNumber: 1,
@@ -31,6 +32,12 @@ describe('progressStorage', () => {
     expect(loadProgress('sample', quizFixture())).toBeNull()
   })
 
+  it('1問も確定していなくても再生位置を保存・復元する', () => {
+    const early = { ...progress, results: [], videoTime: 4.5 }
+    saveProgress('sample', quizFixture(), early)
+    expect(loadProgress('sample', quizFixture())).toEqual(early)
+  })
+
   it('設定だけの変更では記録を保ち、問題データが変わると破棄する', () => {
     saveProgress('sample', quizFixture(), progress)
     expect(loadProgress('sample', quizFixture({ maxAttempts: 1 }))).toEqual(progress)
@@ -42,7 +49,8 @@ describe('progressStorage', () => {
 
   it.each<[string, (stored: Record<string, unknown>) => unknown]>([
     ['版が違う', (s) => ({ ...s, version: 0 })],
-    ['結果が空', (s) => ({ ...s, results: [] })],
+    ['再生位置がない', (s) => ({ ...s, videoTime: undefined })],
+    ['再生位置が負', (s) => ({ ...s, videoTime: -1 })],
     [
       '問題番号が範囲外',
       (s) => ({ ...s, results: [{ ...progress.results[0], questionNumber: 4 }] }),

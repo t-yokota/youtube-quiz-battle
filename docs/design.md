@@ -176,22 +176,22 @@ LOADING → [⏰ リソース読み込み完了] → READY
 
 #### 途中経過の保存と復帰
 
-`progressStorage`がクイズごとに1件、`yqb-progress:{quizId}`へ保存する。保存するのは形式の版・クイズデータの照合値・確定済みの`QuestionResult`・AnalyticsのセッションIDで、スコアと再開位置は結果から求める。問題途中の入力・残り時間・解答回数は保存しない。
+`progressStorage`がクイズごとに1件、`yqb-progress:{quizId}`へ保存する。保存するのは形式の版・クイズデータの照合値・確定済みの`QuestionResult`・最後に確認した動画の再生位置（`previousVideoTime`）・AnalyticsのセッションIDで、スコアは結果から求める。問題途中の入力・残り時間・解答回数は保存しない。
 
 | 契機 | 動作 |
 |---|---|
-| 問題の結果が変わった | 保存する。結果が空になった場合は削除する |
+| 状態・問題の結果が変わった、`PROGRESS_SAVE_INTERVAL_MS`ごと（再生位置が変わった場合のみ）、`pagehide`・`visibilitychange` | 保存する。再生位置が0秒で結果もない間は保存しない |
 | FINISHED到達、「最初から」の選択 | 削除する |
 | LOADING／READY | 何もしない（選択前の記録を消さない） |
 | 読み込み時に版・動画ID・問題の時刻・正解のいずれかが異なる、または内容が壊れている | 削除し、記録なしとして扱う |
 
-「続きから」は`useQuizSession.resumeSavedProgress()`から`GameManager.resumeProgress()`を呼び、タップの同期処理内で次を行う。
+1問も確定していなくても、再生が始まっていれば「続きから」を選べる。「続きから」は`useQuizSession.resumeSavedProgress()`から`GameManager.resumeProgress()`を呼び、タップの同期処理内で次を行う。
 
-1. 結果・スコア・セッションIDを復元し、確定済みの問題を消費済みにする。
-2. 未確定の最初の問題を探し、その直前の問題の`endTime`より`RESUME_LEAD_SEC`手前（`revealTime`より前には戻らない）へシークする。終了と次の開始が同時刻でも開始閾値を通過できるようにするためである。
-3. ボタンチェックを省略してTALKINGへ遷移し、再生と`AudioManager.unlock()`を行う。
+1. 結果・スコア・セッションIDを復元する。
+2. 記録した位置で既に始まっていて結果が未確定の問題（`findInterruptedQuestions()`）をスキップとして記録し、確定済みの問題とともに消費済みにする。次の問題への影響はない。
+3. 記録した位置へシークし、ボタンチェックを省略してTALKINGへ遷移する。再生と`AudioManager.unlock()`を行う。問題の途中でもTALKINGを保ち、次の問題の開始で通常どおりQUESTIONINGへ進む。
 
-途中だった問題は最初から解き直しになる。全問確定済みの場合は再生せずFINISHEDへ遷移する。復元した結果と開始イベントはAnalyticsへ再送しない。
+途中だった問題がある場合は、窓で「途中だった第N問はスキップされ、次の問題から解答できます」と案内する（最後の問題なら「スキップされます」だけ）。全問確定済みの場合も記録した位置から再生し、最後の問題の`endTime`でFINISHEDへ遷移する。復元した結果と開始イベントはAnalyticsへ再送せず、復帰時のスキップは新しい結果として一度送る。
 
 #### クイズ出題中の状態遷移
 
@@ -1508,7 +1508,7 @@ _Privacy Info_
 
 #### 共通ダイアログ制御（E）
 
-`useModalLayer`が名前・`role="dialog"`・`aria-modal="true"`・フォーカス・背景操作を管理する。CSSの重なり順と共通制御のpriorityを揃え、最前面の画面だけが操作を受け付ける。
+`useModalLayer`が名前・`role="dialog"`・`aria-modal="true"`・フォーカス・背景操作を管理する。CSSの重なり順と共通制御のpriorityを揃え、最前面の画面だけが操作を受け付ける。例外として、開始窓・「続きから」の窓の表示中は、下部の更新通知（`.pwa-update-prompt`）も操作できる（`companionSelector`。この窓には`aria-modal`を付けない）。
 
 | 画面       | priority / z-index | Escape                                         | 背景タップ |
 | ---------- | ------------------ | ---------------------------------------------- | ---------- |

@@ -425,6 +425,7 @@ onBeforeUnmount(() => {
     <StartDialog
       :is-open="!isGateDismissed && gameStore.currentState === GameState.READY && !initError"
       :progress="session.savedProgress.value"
+      :interrupted-question-number="session.interruptedQuestionNumber.value"
       :total-questions="gameStore.totalQuestions"
       @start="handleGateStart"
       @resume="handleGateResume"
