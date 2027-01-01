@@ -86,6 +86,25 @@ describe('theme token contract', () => {
     }
   })
 
+  it.each(['dark', 'flat', 'light'])('%s はボタン・枠に外側の影を付けない', (name) => {
+    const css = stripCssComments(themeFiles[`${name}.theme.css`])
+    const shadows = [...css.matchAll(/(--[\w-]*shadow[\w-]*):\s*([^;]+);/g)]
+    expect(shadows.length).toBeGreaterThan(0)
+    for (const [, token, value] of shadows) {
+      // 影でないもの: フォーカスの輪、早押しボタンの点灯を示す光
+      if (token === '--input-focus-shadow') continue
+      const outer = value
+        .split(/,(?![^(]*\))/)
+        .map((layer) => layer.trim())
+        .filter((layer) => layer !== 'none' && !layer.startsWith('inset'))
+      const glow = token === '--quiz-btn-shadow-released' ? /^0 0 1\.75rem/ : /^$/
+      expect(
+        outer.filter((layer) => !glow.test(layer)),
+        token,
+      ).toEqual([])
+    }
+  })
+
   it.each(Object.entries(themeFiles))('%s が用途別トークンを一箇所だけで定義する', (_, css) => {
     for (const token of [
       '--btn-primary-shadow',

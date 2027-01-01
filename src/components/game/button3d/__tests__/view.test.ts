@@ -124,7 +124,7 @@ function mount(modelId: ButtonModelId = 'waseda-style-v1', fitInitialRotation = 
   })
   return { view, host, onError, onTarget, onReferenceSize, onVisualWidth, onRotationChange }
 }
-// 実際の投影で台座が見えている画素からドラッグを開始する。
+// 実際の投影で台座（falseならそれ以外の部品）が見えている画素からドラッグを開始する。
 function basePoint(host: HTMLElement, onBase = true) {
   frame()
   const scene = fake.scenes.at(-1) as THREE.Scene
@@ -152,7 +152,7 @@ function basePoint(host: HTMLElement, onBase = true) {
 }
 
 it.each(['simple-round-v1', 'waseda-style-v1'] as const)(
-  '%sは背景・キャップやランプから回転を開始せず、台座からのみ開始する',
+  '%sは背景からは回転せず、台座・キャップ・ランプのどこからでも回転を始める',
   (id) => {
     const { view, host, onRotationChange } = mount(id)
     const canvas = host.querySelector('canvas')!
@@ -178,7 +178,6 @@ it.each(['simple-round-v1', 'waseda-style-v1'] as const)(
     try {
       frame()
       drag([0, 0])
-      drag(basePoint(host, false))
       expect(canvas.setPointerCapture).not.toHaveBeenCalled()
       expect(onRotationChange).toHaveBeenLastCalledWith(false)
       const base = basePoint(host)
@@ -188,6 +187,10 @@ it.each(['simple-round-v1', 'waseda-style-v1'] as const)(
       view.setInteractionEnabled(true)
       drag(base)
       expect(canvas.setPointerCapture).toHaveBeenCalledOnce()
+      expect(onRotationChange).toHaveBeenLastCalledWith(true)
+      view.resetView()
+      drag(basePoint(host, false))
+      expect(canvas.setPointerCapture).toHaveBeenCalledTimes(2)
       expect(onRotationChange).toHaveBeenLastCalledWith(true)
     } finally {
       view.dispose()

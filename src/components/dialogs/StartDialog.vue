@@ -61,7 +61,7 @@ const progressWidth = computed(() =>
               </div>
             </div>
             <p v-if="interruptedQuestionNumber !== null" class="skip-note">
-              途中だった第{{ interruptedQuestionNumber }}問はスキップされ<template
+              途中だった第{{ interruptedQuestionNumber }}問はスキップとなり<template
                 v-if="interruptedQuestionNumber < totalQuestions"
                 >、<br />次の問題から解答できます</template
               ><template v-else>ます</template>

@@ -12,12 +12,7 @@ import { useDebugStore } from '@/stores/debugStore'
 import { GameState, ButtonState } from '@/types'
 import type { QuizData, YouTubePlayerManager } from '@/types'
 import { YouTubePlayerState } from '@/types'
-import {
-  STALL_WALL_MS,
-  STALL_VIDEO_DELTA_SEC,
-  VIDEO_START_DELAY_MS,
-  BUTTON_CHECK_RELEASE_MS,
-} from '@/constants/timing'
+import { STALL_WALL_MS, STALL_VIDEO_DELTA_SEC, BUTTON_CHECK_RELEASE_MS } from '@/constants/timing'
 
 // ============================================================================
 // テスト用データ・ヘルパー
@@ -1071,16 +1066,13 @@ describe('handleButtonPress: ボタン状態遷移', () => {
     expect(store.buttonState).toBe(ButtonState.RELEASED)
     expect(store.currentState).toBe(GameState.READY)
 
-    // BUTTON_CHECK_RELEASE_MS 後: TALKING遷移（再生はまだ — VIDEO_START_DELAY_MS 分遅れる）
-    // ※priming は開始ゲート（primeMediaPlayback）へ移動したため押下時の再生はない
+    // BUTTON_CHECK_RELEASE_MS 後: 正解音と同時にTALKING遷移・再生開始
     // transitionToState(TALKING) 内の updateButtonStateForGameState が STANDBY → DISABLED にする
-    vi.advanceTimersByTime(BUTTON_CHECK_RELEASE_MS)
+    vi.advanceTimersByTime(BUTTON_CHECK_RELEASE_MS - 1)
+    expect(player.playVideo).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
     expect(store.buttonState).toBe(ButtonState.DISABLED)
     expect(store.currentState).toBe(GameState.TALKING)
-    expect(player.playVideo).not.toHaveBeenCalled()
-
-    // さらに VIDEO_START_DELAY_MS 後: playVideo（正解音との重なり回避の遅延再生）
-    vi.advanceTimersByTime(VIDEO_START_DELAY_MS)
     expect(player.playVideo).toHaveBeenCalledTimes(1)
   })
 
@@ -1136,8 +1128,7 @@ describe('handleButtonPress: ボタン状態遷移', () => {
     // transitionToState(TALKING) 内の updateButtonStateForGameState が DISABLED にする
     expect(store.buttonState).toBe(ButtonState.DISABLED)
     expect(store.currentState).toBe(GameState.TALKING)
-    // playVideo は遅延再生の1回のみ（連打しても増えない）
-    vi.advanceTimersByTime(VIDEO_START_DELAY_MS)
+    // playVideo は1回のみ（連打しても増えない）
     expect(player.playVideo).toHaveBeenCalledTimes(1)
   })
 

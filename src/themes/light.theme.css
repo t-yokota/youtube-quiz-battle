@@ -40,11 +40,11 @@ html,
   --overlay-bg: rgba(38, 40, 44, 0.44);
   --result-bg: #f6f6f4;
 
-  /* --- パネル・モーダル（落影はニュートラルグレー寄りに） --- */
+  /* --- パネル・モーダル --- */
   --panel-border: 1px solid var(--color-line);
   --panel-shadow: none;
-  --row-shadow: 0 0.0625rem 0.25rem rgba(40, 42, 46, 0.1);
-  --modal-shadow: 0 1rem 3rem rgba(40, 42, 46, 0.22);
+  --row-shadow: none;
+  --modal-shadow: none;
 
   /* --- 入力欄 --- */
   --input-bg: #ffffff;
@@ -57,11 +57,11 @@ html,
   --btn-primary-bg: var(--color-accent);
   --btn-primary-bg-hover: var(--color-accent-hover);
   --btn-primary-text: var(--color-on-accent);
-  --btn-primary-shadow: 0 0.125rem 0.375rem rgba(40, 42, 46, 0.16);
+  --btn-primary-shadow: none;
   --btn-replay-bg: #c83a2a;
   --btn-replay-bg-hover: #ad2f22;
   --btn-replay-text: #ffffff;
-  --btn-replay-shadow: 0 0.125rem 0.375rem rgba(125, 53, 40, 0.24);
+  --btn-replay-shadow: none;
   --btn-muted-bg: var(--surface-raised);
   --btn-muted-text: var(--color-text-main);
 
@@ -70,13 +70,11 @@ html,
     radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.36) 0%, transparent 48%),
     radial-gradient(circle, #ed503d 54%, #de4230 80%, #c83a2a 100%);
   --quiz-btn-text: #ffffff;
-  --quiz-btn-text-shadow: 0 1px 2px rgba(87, 28, 19, 0.42);
-  --quiz-btn-shadow: 0 0.5rem 1.375rem rgba(40, 42, 46, 0.15);
-  --quiz-btn-shadow-pressed:
-    0 2px 0.375rem rgba(40, 42, 46, 0.2), inset 0 0 0.875rem rgba(105, 34, 24, 0.3);
+  --quiz-btn-text-shadow: none;
+  --quiz-btn-shadow: none;
+  --quiz-btn-shadow-pressed: inset 0 0 0.875rem rgba(105, 34, 24, 0.3);
   --quiz-btn-shadow-released:
-    0 0.1875rem 0.625rem rgba(40, 42, 46, 0.22), inset 0 0 0.5rem rgba(105, 34, 24, 0.2),
-    0 0 1.75rem 0.625rem rgba(200, 58, 42, 0.28);
+    inset 0 0 0.5rem rgba(105, 34, 24, 0.2), 0 0 1.75rem 0.625rem rgba(200, 58, 42, 0.28);
   --quiz-btn-shadow-disabled: inset 0 0 0.875rem rgba(105, 34, 24, 0.3);
   --quiz-btn-disabled-filter: brightness(0.82) saturate(0.7);
   --pedestal-bg: radial-gradient(circle, #c7c7c3 45%, #f6f6f4 55%, #ffffff 70% 100%);
@@ -100,7 +98,7 @@ html,
   --toggle-on-knob: var(--color-accent);
   --slider-track: #c2c3c1;
   --slider-thumb: var(--color-accent);
-  --slider-thumb-shadow: 0 0.125rem 0.375rem rgba(40, 42, 46, 0.16);
+  --slider-thumb-shadow: none;
 
   /* --- タイマー・リザルト表示 --- */
   --timer-track: #dededa;
@@ -136,7 +134,6 @@ html[data-theme='light'] .answer-area,
   --btn-primary-bg: #e57613;
   --btn-primary-bg-hover: #f28f2f;
   --btn-primary-text: #ffffff;
-  --panel-shadow: 0 0.125rem 0.375rem rgba(40, 42, 46, 0.06);
 }
 
 /* --- ボタンチェックトグル（実画面・テーマプレビュー） --- */

@@ -60,29 +60,6 @@ describe('dark theme', () => {
     expect(rootTokens.get('--header-bg')).toBe('none')
   })
 
-  it('lightと同じUIへ暗色面向けの控えめなシャドウを付ける', () => {
-    expect(
-      Object.fromEntries(
-        [
-          '--row-shadow',
-          '--input-shadow',
-          '--btn-replay-shadow',
-          '--toggle-track-shadow',
-          '--slider-thumb-shadow',
-        ].map((token) => [token, rootTokens.get(token)]),
-      ),
-    ).toEqual({
-      '--row-shadow': '0 0.0625rem 0.25rem rgba(0, 0, 0, 0.3)',
-      '--input-shadow': 'inset 0 1px 2px rgba(0, 0, 0, 0.3)',
-      '--btn-replay-shadow': '0 0.125rem 0.375rem rgba(0, 0, 0, 0.35)',
-      '--toggle-track-shadow': 'inset 0 1px 2px rgba(0, 0, 0, 0.28)',
-      '--slider-thumb-shadow': '0 0.125rem 0.375rem rgba(0, 0, 0, 0.35)',
-    })
-
-    expect(rootTokens.get('--panel-shadow')).toBe('0 0 rgba(0, 0, 0, 0)')
-    expect(rootTokens.get('--btn-primary-shadow')).toBe('0 0.125rem 0.375rem rgba(0, 0, 0, 0.35)')
-  })
-
   it('早押しボタンの太い外周を1pxの枠線へ置き換える', () => {
     expect(ruleBody(darkTheme, "html[data-theme='dark'] .quiz-button")).toContain(
       'border: 1px solid #9c2317',
@@ -128,7 +105,6 @@ describe('dark theme', () => {
       '--btn-primary-bg': '#e8b032',
       '--btn-primary-bg-hover': '#f2bf4b',
       '--btn-primary-text': '#1a1204',
-      '--panel-shadow': '0 0.125rem 0.375rem rgba(0, 0, 0, 0.3)',
     })
   })
 

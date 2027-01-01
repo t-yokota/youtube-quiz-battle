@@ -40,9 +40,9 @@
 
   /* --- パネル・モーダル（通常面は罫線のみで分離） --- */
   --panel-border: 1px solid var(--color-line);
-  --panel-shadow: 0 0 rgba(0, 0, 0, 0);
+  --panel-shadow: none;
   --row-shadow: none;
-  --modal-shadow: 0 1rem 3rem rgba(40, 42, 46, 0.22);
+  --modal-shadow: none;
 
   /* --- 入力欄 --- */
   --input-bg: #ffffff;
