@@ -1,6 +1,6 @@
 // ゲーム管理サービス（ファサード）
 import { isIOS } from '@/utils/isIOS'
-import type { QuizData, YouTubePlayerManager } from '@/types'
+import type { QuizData, QuizProgress, YouTubePlayerManager } from '@/types'
 import { GameState, ButtonState, YouTubePlayerState } from '@/types'
 import { createTimeManager, TimeManager } from './timeManager'
 import {
@@ -13,6 +13,7 @@ import {
   INTERNAL_SEEK_TIMEOUT_MS,
   END_SEEK_RETRY_MS,
 } from '@/constants/timing'
+import { RESUME_LEAD_SEC } from '@/constants/progress'
 import type { useGameStore } from '@/stores/gameStore'
 import type { useSettingsStore } from '@/stores/settingsStore'
 import { logger } from '@/utils/logger'
@@ -160,6 +161,39 @@ export class GameManager {
 
     // READY状態へ遷移
     this.gameStore.transitionToState(GameState.READY)
+  }
+
+  /**
+   * 保存した途中経過から再開する（「続きから」のタップ内から呼ぶ）
+   * 確定済みの結果を復元し、未確定の最初の問題の前から再生する。
+   * iOS の再生許可を得るため、シークと再生はタップの同期処理内で行う
+   */
+  resumeProgress(progress: QuizProgress): void {
+    if (this.destroyed || this.gameStore.currentState !== GameState.READY) return
+
+    this.gameStore.restoreProgress(progress)
+    this.thresholdEngine.consumeRecordedQuestions()
+    this.externalPause.completeReplayReset()
+
+    const settled = new Set(this.gameStore.results.map((r) => r.questionNumber - 1))
+    const nextIndex = this.quizData.questions.findIndex((q) => !settled.has(q.index))
+    if (nextIndex === -1) {
+      // 最後の問題の確定後に中断した場合は、再生せず結果を表示する
+      this.gameStore.setCurrentQuestionIndex(this.quizData.questions.length - 1)
+      this.gameStore.transitionToState(GameState.FINISHED)
+      return
+    }
+
+    const previous = this.quizData.questions[nextIndex - 1]
+    const target = previous ? Math.max(previous.revealTime, previous.endTime - RESUME_LEAD_SEC) : 0
+    this.gameStore.setCurrentQuestionIndex(nextIndex - 1)
+    this.timeManager.updateCurrentVideoTime(target)
+    this.timeManager.updatePreviousVideoTime(target)
+    this.timeManager.beginInternalSeek(target)
+    this.gameStore.transitionToState(GameState.TALKING)
+    this.playerControl.seekTo(target)
+    this.playerControl.playVideo()
+    logger.log('[GameManager] Resumed from saved progress:', target)
   }
 
   /**

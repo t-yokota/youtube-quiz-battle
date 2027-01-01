@@ -166,13 +166,32 @@ LOADING → [⏰ リソース読み込み完了] → READY
 
 **操作遮断**: ゲート・設定・テーマ・横画面・エラー表示中は、Appの共通判定で早押しと手動解答送信（Spaceを含む）を受け付けない。AnswerContentはcompositionイベント・`KeyboardEvent.isComposing`・IME互換のkeyCode 229を確認し、変換確定Enterでは送信しない。通常Enterでは1回送信する。
 
-**開始ゲート**: LOADING中から画面全体に表示されるオーバーレイ（`start-gate`）。READY到達後のみタップを受け付ける。タップ内で以下を同期実行する:
+**開始ゲート（開始窓）**: ページの読み込み後、READY到達時に`StartDialog`を一度だけ表示する。途中経過の記録がなければ「はじめる」の開始窓、あれば「続きから／最初から」の窓になる。タブ復帰・横画面・設定からの復帰やリプレイでは表示しない（ブラウザがページを破棄して再読み込みした場合は表示する）。「続きから」の動作は[途中経過の保存と復帰](#途中経過の保存と復帰)を参照。「はじめる」「最初から」のタップ内で以下を同期実行する:
 
 - `GameManager.warmupVideoPlayback()`: `GATE_WARMUP_PLAY_MS` だけ動画を実再生してから停止し先頭へ戻す（iOSにユーザー操作由来の再生実績を作り、以後の遅延`playVideo()`を許可させる）
 - `AudioManager.unlock()`: AudioContextの解錠（iOS音声再生対策。詳細はAudio Manager節を参照）
 - `AnalyticsService.init()`: Analytics初期化（外部リクエストはゲート通過後に限定する）
 
 **ボタンチェック演出の有無**: `gameStore.isButtonCheckEnabled`（設定オーバーライドがクイズデータの`buttonCheckEnabled`より優先。詳細はConfiguration Management参照）で決まる。OFFの場合、READYでのボタン押下は演出なしの単純な再生ボタンとして動作し、動画を先頭へシーク＆時間変数リセットした上で即座にTALKINGへ遷移して再生を開始する。
+
+#### 途中経過の保存と復帰
+
+`progressStorage`がクイズごとに1件、`yqb-progress:{quizId}`へ保存する。保存するのは形式の版・クイズデータの照合値・確定済みの`QuestionResult`・AnalyticsのセッションIDで、スコアと再開位置は結果から求める。問題途中の入力・残り時間・解答回数は保存しない。
+
+| 契機 | 動作 |
+|---|---|
+| 問題の結果が変わった | 保存する。結果が空になった場合は削除する |
+| FINISHED到達、「最初から」の選択 | 削除する |
+| LOADING／READY | 何もしない（選択前の記録を消さない） |
+| 読み込み時に版・動画ID・問題の時刻・正解のいずれかが異なる、または内容が壊れている | 削除し、記録なしとして扱う |
+
+「続きから」は`useQuizSession.resumeSavedProgress()`から`GameManager.resumeProgress()`を呼び、タップの同期処理内で次を行う。
+
+1. 結果・スコア・セッションIDを復元し、確定済みの問題を消費済みにする。
+2. 未確定の最初の問題を探し、その直前の問題の`endTime`より`RESUME_LEAD_SEC`手前（`revealTime`より前には戻らない）へシークする。終了と次の開始が同時刻でも開始閾値を通過できるようにするためである。
+3. ボタンチェックを省略してTALKINGへ遷移し、再生と`AudioManager.unlock()`を行う。
+
+途中だった問題は最初から解き直しになる。全問確定済みの場合は再生せずFINISHEDへ遷移する。復元した結果と開始イベントはAnalyticsへ再送しない。
 
 #### クイズ出題中の状態遷移
 
@@ -1328,7 +1347,7 @@ GA4への送信は`src/services/analyticsService.ts`、イベントの発火と�
 
 ### UI Component Hierarchy
 
-実在するコンポーネントと、App.vue内にインライン実装されている構造（AnswerMeta/AnswerInput相当・開始ゲート・サムネイルマスク・BUTTON CHECKトグル・デバッグメニュー等はコンポーネント化されていない）を反映する:
+実在するコンポーネントと、App.vue内にインライン実装されている構造（AnswerMeta/AnswerInput相当・サムネイルマスク・BUTTON CHECKトグル・デバッグメニュー等はコンポーネント化されていない）を反映する:
 
 ```
 App.vue
@@ -1351,7 +1370,7 @@ App.vue
 ├── LoadingDialog (dialogs/)
 ├── OrientationDialog (dialogs/)
 ├── ErrorDialog (dialogs/)
-└── 開始ゲート（App.vue内のbutton要素。専用コンポーネントなし。LOADING中から表示、READY到達後にタップ可能）
+└── StartDialog (dialogs/) — 開始ゲート。READY到達時に開始窓または「続きから」の窓を表示
 ```
 
 `ProgressDisplay`/`ScoreDisplay`/`AnswerMeta`/`AttemptsCounter`/`AnswerTimer`/`AnswerResult`/`AnswerInput`/`TextInput`/`SubmitButton`/`VolumeControl`/`VolumeIcon`/`VolumeSlider`/`PrivacyInfo`/`CloseButton`/`DialogSystem`は独立コンポーネントとして存在しない（親コンポーネントのテンプレートにインライン実装されている）。
@@ -1363,7 +1382,7 @@ src/components/
 ├── common/      - 共通コンポーネント（AppHeader, VideoPlayer）
 ├── game/        - ゲーム中のコンポーネント（GamePanel, GameInfo, GuideText, AnswerContent, QuizButton, ResultChip）
 ├── result/      - リザルト表示コンポーネント（FinalScore, ResultTable, ResultActions）
-└── dialogs/     - モーダル/ダイアログ（SettingsModal, LoadingDialog, OrientationDialog, ErrorDialog）
+└── dialogs/     - モーダル/ダイアログ（SettingsModal, StartDialog, LoadingDialog, OrientationDialog, ErrorDialog）
 ```
 
 **コンポーネント設計の特徴:**
@@ -1494,6 +1513,7 @@ _Privacy Info_
 | 画面       | priority / z-index | Escape                                         | 背景タップ |
 | ---------- | ------------------ | ---------------------------------------------- | ---------- |
 | 設定       | 1000               | 閉じる                                         | 閉じる     |
+| 開始窓     | 1500               | 閉じない                                       | 閉じない   |
 | 読み込み   | 2000               | 閉じない                                       | 閉じない   |
 | テーマ選択 | 2500               | 選択待機を取り消して閉じる                     | 同左       |
 | 横画面警告 | 4000               | 閉じない（縦画面復帰で解除）                   | 閉じない   |
@@ -1502,7 +1522,7 @@ _Privacy Info_
 - 開いたら内部の操作要素へフォーカスを移す。設定はヘッダーの閉じるボタンを優先し、操作要素がない警告ではダイアログ自体へ移す。
 - Tab/Shift+Tabを最前面の内部で循環させる。無効・非表示の要素は対象外とし、動的にフォーカス先が取り除かれた場合も内部へ移し直す。
 - 背景には`inert`と`aria-hidden`を付け、フォーカスとポインターイベントもガードする。新たに追加された背景要素も監視対象とする。閉じると元の属性へ復元する。
-- 上位警告を閉じると下位画面の直前の要素へ戻す。通常は起点の要素へ戻し、起点がなくなった場合は開始ゲートまたは設定ボタンを使う。設定を直接閉じた場合は、背景遮断の解除後に早押しボタンへ戻し、解答中は入力欄、押せない状態ではゲーム操作領域へ移す。これによりSpaceで設定画面が再度開くことを防ぐ。設定→テーマ選択→終了は通常の起点復帰を使う。
+- 上位警告を閉じると下位画面の直前の要素へ戻す。通常は起点の要素へ戻し、起点がなくなった場合は設定ボタンを使う。開始窓は自動で開くため、操作要素ではなくダイアログ自体へフォーカスし、閉じた後は早押しボタンへ移す。設定を直接閉じた場合は、背景遮断の解除後に早押しボタンへ戻し、解答中は入力欄、押せない状態ではゲーム操作領域へ移す。これによりSpaceで設定画面が再度開くことを防ぐ。設定→テーマ選択→終了は通常の起点復帰を使う。
 - 閉じるアニメーション中の画面は操作対象から外す。unmountでリスナー・監視・背景属性を解放する。
 - テーマ一覧と選択時の拡大プレビューは「早押し可能な出題中」の代表表示とする。現在の2D／3D設定、丸型／箱型、BUTTON CHECKの実効ON／OFFを反映する。表示切替アイコンと3D時のタイプ切替アイコンも表示し、プレビュー内では操作を受け付けない。3Dは実画面と共通のモデル・照明・カメラ調整で初期姿勢の透過静止画像を生成し、同じモデル・寸法・画素比・PC判定のカードと拡大表示で共有する。描画後はWebGLを解放し、画像キャッシュは最大12件とする。生成失敗時は2D表示にフォールバックする。解答中のタイマー・動画非表示・プレイ中の回転角度は追従しない。
 - テーマ選択は通常の470ms待機と適用後80msのレイヤー除去を維持する。Escape・背景タップ・unmountで待機タイマーとanimation frameを取り消し、遅れたテーマ変更を失効させる。
@@ -1516,7 +1536,7 @@ _Privacy Info_
 - **Loading Dialog**: 表示（「読み込み中...」）
 - **Quiz Button**: 非表示
 - **Answer Area**: ガイドテキスト「読み込み中...」
-- **開始ゲート**: 表示（ただしタップ不可。`gameStore.currentState !== READY`の間`disabled`）。サムネイルマスクがVideo Playerの上に重なる
+- **開始ゲート**: 非表示。サムネイルマスクがVideo Playerの上に重なる
 
 **READY State**
 
@@ -1525,7 +1545,7 @@ _Privacy Info_
 - **Game Info Area**: 表示
 - **Answer Area**: ガイドテキスト「ボタンを押してクイズを開始」（下向き矢印アニメーション付き）
 - **Quiz Button**: STANDBY状態、操作可能（`isButtonCheckEnabled=false`の場合は再生三角アイコン表示の単純な再生ボタン）
-- **開始ゲート**: タップ可能。タップで音声許諾・動画ウォームアップを実行し解除される
+- **開始ゲート**: ページの読み込み後の初回だけ表示。タップで音声許諾・動画ウォームアップを実行し解除される
 
 **TALKING State**
 
@@ -2182,7 +2202,7 @@ const ERROR_TITLES: Partial<Record<keyof typeof ERROR_MESSAGES, string>> = {
 
 | イベント | データの単位 | 実際の発火条件 |
 |---|---|---|
-| `quiz_session_started` | 1プレイ | 状態watcherが`READY → TALKING`を観測したとき。ゲートのタップ時やページロード時ではない |
+| `quiz_session_started` | 1プレイ | 状態watcherが`READY → TALKING`を観測したとき（途中経過からの再開は同じセッションの続きとして送らない）。ゲートのタップ時やページロード時ではない |
 | `answer_submitted` | 解答1試行 | `results.length`増加を観測したとき、追加された問題結果の`userAnswers`を順に送信する。解答ボタン押下の瞬間ではない |
 | `question_answered` | 確定した1問 | 上記と同じ結果watcherで、各問の試行明細の後に1件送信する |
 | `setting_changed` | 実効設定の変更 | セッションIDがあり、状態が`LOADING`/`READY`/`FINISHED`以外で、対象設定の変化をwatcherが観測したとき |
@@ -2303,7 +2323,7 @@ src/
 │   ├── common/          # 共通コンポーネント (AppHeader, VideoPlayer)
 │   ├── game/            # ゲームコンポーネント (GamePanel, GameInfo, GuideText, AnswerContent, QuizButton, ResultChip)
 │   ├── result/          # リザルトコンポーネント (FinalScore, ResultTable, ResultActions)
-│   └── dialogs/         # モーダル/ダイアログ (SettingsModal, LoadingDialog, OrientationDialog, ErrorDialog)
+│   └── dialogs/         # モーダル/ダイアログ (SettingsModal, StartDialog, LoadingDialog, OrientationDialog, ErrorDialog)
 ├── composables/         # Composition API関数 (useGameLoop, useOrientationGuard)
 ├── stores/              # Pinia状態管理 (gameStore, settingsStore, debugStore)
 ├── services/            # ビジネスロジック・外部サービス連携
@@ -2430,7 +2450,7 @@ src/
   - common/: AppHeader, VideoPlayer
   - game/: GamePanel, GameInfo, GuideText, AnswerContent, QuizButton, ResultChip
   - result/: FinalScore, ResultTable, ResultActions
-  - dialogs/: SettingsModal, LoadingDialog, OrientationDialog, ErrorDialog
+  - dialogs/: SettingsModal, StartDialog, LoadingDialog, OrientationDialog, ErrorDialog
 - **コンポーネント設計**:
   - GuideText/AnswerContentの分割とmode切り替え（GamePanel）
   - GameInfoはGamePanelと独立させ、動画直下にフルブリード配置

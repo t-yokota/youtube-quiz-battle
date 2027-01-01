@@ -92,7 +92,6 @@ describe('flatテーマ', () => {
     expect(tokenValue(flatTheme, '--surface-app')).toBe('#ffffff')
     expect(tokenValue(flatTheme, '--surface-panel')).toBe('#ffffff')
     expect(tokenValue(flatTheme, '--header-bg')).toBe('#ffffff')
-    expect(tokenValue(flatTheme, '--gate-bg')).toBe('#ffffff')
     expect(tokenValue(flatTheme, '--result-bg')).toBe('#ffffff')
     expect(tokenValue(flatTheme, '--pedestal-bg')).toBe('transparent')
     expect(tokenValue(flatTheme, '--spotlight-glow')).toBe('none')
@@ -232,7 +231,7 @@ describe('flatテーマ', () => {
   it('芥子色の局所役割をオレンジ寄りにしてflatの実画面とプレビューだけへ適用する', () => {
     const uiAccent = '#e57613'
     const startTokens = tokenMap(
-      ruleBody(flatTheme, "html[data-theme='flat'] :is(.start-gate-action, .final-rate .pct)"),
+      ruleBody(flatTheme, "html[data-theme='flat'] .final-rate .pct"),
     )
     const chipTokens = tokenMap(
       ruleBody(

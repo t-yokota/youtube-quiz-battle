@@ -18,6 +18,7 @@ import FinalScore from './components/result/FinalScore.vue'
 import ResultTable from './components/result/ResultTable.vue'
 import ResultActions from './components/result/ResultActions.vue'
 import SettingsModal from './components/dialogs/SettingsModal.vue'
+import StartDialog from './components/dialogs/StartDialog.vue'
 import LoadingDialog from './components/dialogs/LoadingDialog.vue'
 import OrientationDialog from './components/dialogs/OrientationDialog.vue'
 import ErrorDialog from './components/dialogs/ErrorDialog.vue'
@@ -30,12 +31,6 @@ import { useQuizAnalytics } from './composables/useQuizAnalytics'
 import { useOrientationGuard } from './composables/useOrientationGuard'
 import { ButtonState, GameState } from './types'
 import { shouldHandleSpaceKey } from './utils/keyboardHandler'
-
-type StartGateConceptStyle = 'accent-only' | 'white-fill'
-
-// 白下地付きと比較する場合は 'white-fill' へ切り替える
-// const START_GATE_CONCEPT_STYLE: StartGateConceptStyle = 'accent-only'
-const START_GATE_CONCEPT_STYLE: StartGateConceptStyle = 'white-fill'
 
 let disposed = false
 let scrollFrame: number | null = null
@@ -166,16 +161,31 @@ async function releasePlayControlFocus(event: MouseEvent) {
   if (document.activeElement === control) control.blur()
 }
 
-// 開始ゲート（音声許諾 + メディア priming）。READY 到達後に表示し、タップで解除する
+// 開始窓（音声許諾 + メディア priming）。ページの読み込み後、READY 到達時に一度だけ表示する。
+// 途中経過があれば「続きから」の窓になる。タブ復帰などの再開では表示しない
 const isGateDismissed = ref(false)
 
-function handleGateTap() {
-  // READY（プレイヤー準備完了）までは解除しない
-  if (!session.primeMedia()) return
+function dismissGate() {
   isGateDismissed.value = true
 
-  // Analytics 初期化（ゲート解除直後。fire-and-forget）
+  // Analytics 初期化（開始操作の直後。fire-and-forget）
   void initializeAnalytics()
+  void focusGameControl()
+}
+
+function handleGateStart() {
+  // READY（プレイヤー準備完了）までは解除しない
+  if (session.primeMedia()) dismissGate()
+}
+
+function handleGateResume() {
+  if (session.resumeSavedProgress()) dismissGate()
+}
+
+function handleGateRestart() {
+  if (!session.primeMedia()) return
+  dismissGate()
+  session.discardSavedProgress()
 }
 
 onMounted(() => {
@@ -260,6 +270,10 @@ const handleOpenSettings = () => {
 
 const handleCloseSettings = async () => {
   isSettingsOpen.value = false
+  await focusGameControl()
+}
+
+async function focusGameControl() {
   // モーダルの背景遮断解除・通常のフォーカス復帰を待ってから、
   // 次のゲーム操作へ移す。設定ボタンに戻すとSpaceで設定を再度開いてしまう。
   await nextTick()
@@ -407,6 +421,16 @@ onBeforeUnmount(() => {
       message="読み込み中..."
     />
 
+    <!-- 音声許諾 + 動画ウォームアップをユーザー操作内で行う -->
+    <StartDialog
+      :is-open="!isGateDismissed && gameStore.currentState === GameState.READY && !initError"
+      :progress="session.savedProgress.value"
+      :total-questions="gameStore.totalQuestions"
+      @start="handleGateStart"
+      @resume="handleGateResume"
+      @restart="handleGateRestart"
+    />
+
     <OrientationDialog :is-open="isOrientationOpen" />
 
     <ErrorDialog
@@ -418,30 +442,6 @@ onBeforeUnmount(() => {
     />
 
     <PwaUpdatePrompt />
-
-    <!-- 開始ゲート: 音声許諾 + 動画ウォームアップをユーザー操作内で行う（LOADING 中から表示） -->
-    <button
-      v-if="!isGateDismissed && gameStore.currentState !== GameState.FINISHED"
-      type="button"
-      class="start-gate"
-      data-dialog-return-focus="gate"
-      :disabled="gameStore.currentState !== GameState.READY"
-      @click="handleGateTap"
-    >
-      <span class="start-gate-title">YOUTUBE <em>QUIZ BATTLE</em></span>
-      <template v-if="gameStore.currentState === GameState.READY">
-        <span class="start-gate-action">タップしてはじめる</span>
-        <span
-          class="start-gate-concept"
-          :class="`start-gate-concept--${START_GATE_CONCEPT_STYLE}`"
-          aria-hidden="true"
-        ></span>
-        <span class="start-gate-note"
-          >クイズ動画を視聴しながら<br />早押しで勝負に参加することができます</span
-        >
-      </template>
-      <span v-else class="start-gate-note">読み込み中...</span>
-    </button>
   </div>
 </template>
 
@@ -463,90 +463,6 @@ onBeforeUnmount(() => {
 }
 
 /* Main Content（wireframe: 各セクションはフルブリードで密着・余白は game-ui のみ） */
-/* 開始ゲート（フルスクリーン。タップで音声許諾 + priming） */
-.start-gate {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.875rem;
-  border: none;
-  cursor: pointer;
-  color: var(--color-text-main);
-  background: var(--gate-bg);
-}
-
-.start-gate-title {
-  font-size: calc(1.125 * var(--ui-font-unit));
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
-
-.start-gate-title em {
-  font-style: normal;
-  color: var(--color-accent);
-}
-
-.start-gate-action {
-  font-size: calc(0.9375 * var(--ui-font-unit));
-  font-weight: 700;
-  color: var(--color-accent);
-  margin-bottom: 0.5rem;
-  animation: gate-blink 1.6s ease-in-out infinite;
-}
-
-.start-gate-note {
-  font-size: calc(0.75 * var(--ui-font-unit));
-  color: var(--color-text-dim);
-}
-
-.start-gate-concept {
-  position: relative;
-  display: block;
-  width: min(50%, calc(var(--ui-viewport-height) * 0.45));
-  aspect-ratio: 1;
-  flex: none;
-}
-
-.start-gate-concept::before {
-  position: absolute;
-  inset: 0;
-  content: '';
-  background-color: #fff;
-  -webkit-mask: url('/assets/images/quiz-battle-concept-fill-white.svg') center / contain no-repeat;
-  mask: url('/assets/images/quiz-battle-concept-fill-white.svg') center / contain no-repeat;
-}
-
-.start-gate-concept::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  background-color: var(--color-accent);
-  -webkit-mask: url('/assets/images/quiz-battle-concept-line.svg') center / contain no-repeat;
-  mask: url('/assets/images/quiz-battle-concept-line.svg') center / contain no-repeat;
-}
-
-.start-gate-concept--accent-only::before {
-  display: none;
-}
-
-.start-gate-concept--white-fill::before {
-  display: block;
-}
-
-@keyframes gate-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
 .main-content {
   flex: 1;
   display: flex;

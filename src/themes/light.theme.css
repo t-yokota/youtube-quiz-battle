@@ -38,7 +38,6 @@ html,
   --surface-raised: #ebebe8;
   --header-bg: none;
   --overlay-bg: rgba(38, 40, 44, 0.44);
-  --gate-bg: #f6f6f4;
   --result-bg: #f6f6f4;
 
   /* --- パネル・モーダル（落影はニュートラルグレー寄りに） --- */
@@ -119,8 +118,8 @@ html[data-theme='light'] .quiz-button {
   border: 1px solid #ad2f22;
 }
 
-/* --- 開始操作・Result正解率 --- */
-html[data-theme='light'] :is(.start-gate-action, .final-rate .pct) {
+/* --- Result正解率 --- */
+html[data-theme='light'] .final-rate .pct {
   --color-accent: #e57613;
 }
 

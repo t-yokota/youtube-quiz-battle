@@ -56,7 +56,6 @@ describe('lightテーマ', () => {
     expect(tokens.get('--theme-color')).toBe('#f0efec')
     expect(tokens.get('--surface-app')).toBe('#f6f6f4')
     expect(tokens.get('--surface-panel')).toBe('#ffffff')
-    expect(tokens.get('--gate-bg')).toBe('#f6f6f4')
     expect(tokens.get('--result-bg')).toBe('#f6f6f4')
   })
 
@@ -140,7 +139,7 @@ describe('lightテーマ', () => {
   it('局所アクセントをlightの実画面とプレビューだけへ適用する', () => {
     const uiAccent = '#e57613'
     const startTokens = tokenMap(
-      ruleBody(lightTheme, "html[data-theme='light'] :is(.start-gate-action, .final-rate .pct)"),
+      ruleBody(lightTheme, "html[data-theme='light'] .final-rate .pct"),
     )
     const chipTokens = tokenMap(
       ruleBody(

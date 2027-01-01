@@ -17,7 +17,6 @@ export function useQuizAnalytics(
   const gameStore = useGameStore()
   const settingsStore = useSettingsStore()
   const analyticsService = createAnalyticsService()
-  const quizSessionId = ref('')
   const videoTitle = ref('')
 
   const seekAllowed = computed(
@@ -26,7 +25,7 @@ export function useQuizAnalytics(
   )
   function quizIdentity() {
     return {
-      quizSessionId: quizSessionId.value,
+      quizSessionId: gameStore.quizSessionId,
       quizId: currentQuizId,
       videoId: quizData.value?.videoId ?? '',
     }
@@ -38,7 +37,7 @@ export function useQuizAnalytics(
   // セッション進行中（started 送信後〜FINISHED 前）のみ設定変更イベントを送る
   const isSessionActive = computed(
     () =>
-      quizSessionId.value !== '' &&
+      gameStore.quizSessionId !== '' &&
       gameStore.currentState !== GameState.READY &&
       gameStore.currentState !== GameState.LOADING &&
       gameStore.currentState !== GameState.FINISHED,
@@ -114,14 +113,21 @@ export function useQuizAnalytics(
 
   // --- Analytics フック ---
 
-  // READY -> TALKING でセッション開始（リプレイは別セッションとして新規発行する）
+  // READY -> TALKING でセッション開始（リプレイは別セッションとして新規発行する。
+  // 中断復帰は保存したセッションの続きなので、開始イベントを送らない）
   watch(
     () => gameStore.currentState,
     (next, prev) => {
-      if (prev === GameState.READY && next === GameState.TALKING) {
-        quizSessionId.value = createUuid()
-        lastSentResultCount.value = 0
+      if (prev === GameState.READY) {
         videoTitle.value = playerManagerRef.value?.getVideoTitle() ?? ''
+      }
+      if (
+        prev === GameState.READY &&
+        next === GameState.TALKING &&
+        gameStore.restoredResultCount === 0
+      ) {
+        gameStore.setQuizSessionId(createUuid())
+        lastSentResultCount.value = 0
 
         // ゲーム開始時点の実効設定（ユーザー上書き・デバッグ上書き適用後）をスナップショット
         const effective = gameStore.effectiveSettings
@@ -164,7 +170,9 @@ export function useQuizAnalytics(
     (length) => {
       const results = gameStore.results
 
-      for (let i = lastSentResultCount.value; i < length; i++) {
+      // 中断復帰で復元した結果は中断前に送信済みなので飛ばす
+      const firstUnsent = Math.max(lastSentResultCount.value, gameStore.restoredResultCount)
+      for (let i = firstUnsent; i < length; i++) {
         const result = results[i]
         const questionIndex = result.questionNumber - 1
         const question = quizData.value?.questions[questionIndex]

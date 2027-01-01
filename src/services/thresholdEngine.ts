@@ -152,6 +152,15 @@ export class ThresholdEngine {
   }
 
   /**
+   * 中断復帰用: 結果が確定済みの問題をすべて消費済みにし、再通過で出題しない
+   */
+  consumeRecordedQuestions(): void {
+    for (const result of this.gameStore.results) {
+      this.consumed[result.questionNumber - 1] = { start: true, reveal: true, end: true }
+    }
+  }
+
+  /**
    * resetGame 用: 全 consumed を破棄
    */
   resetAll(): void {

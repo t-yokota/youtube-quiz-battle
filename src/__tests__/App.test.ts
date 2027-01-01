@@ -7,6 +7,7 @@ import { useGameStore } from '@/stores/gameStore'
 import { GameState, ButtonState } from '@/types'
 import { createAnalyticsService } from '@/services/analyticsService'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { loadProgress, saveProgress } from '@/services/progressStorage'
 import { useDebugStore } from '@/stores/debugStore'
 import { fakePlayer, quizFixture } from './helpers/gameFixture'
 import { createYouTubePlayerManager } from '@/services/youtubePlayer'
@@ -102,10 +103,15 @@ afterEach(() => {
   if (isMounted) app.unmount()
   isMounted = false
   host.remove()
+  // 閉じるアニメーション中に残った窓を、次のテストへ持ち越さない
+  document.querySelectorAll('.start-dialog').forEach((element) => element.remove())
   vi.clearAllTimers()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
+function startButton() {
+  return document.querySelector<HTMLButtonElement>('.start-dialog .primary-button')!
+}
 function space() {
   document.body.dispatchEvent(
     new KeyboardEvent('keydown', { code: 'Space', bubbles: true, cancelable: true }),
@@ -114,7 +120,7 @@ function space() {
 it.each(['.check-toggle', '.display-mode-toggle', '.button-type-toggle'])(
   '%sの操作後はフォーカスを外し、Spaceを早押しに使える',
   async (selector) => {
-    host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+    startButton().click()
     if (selector === '.button-type-toggle') useSettingsStore().setButtonMode('3d')
     await flush()
     await vi.dynamicImportSettled()
@@ -131,7 +137,7 @@ it.each(['.check-toggle', '.display-mode-toggle', '.button-type-toggle'])(
   },
 )
 it('解答入力欄のクリックでは入力フォーカスを維持する', async () => {
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   store.transitionToState(GameState.ANSWERING)
   await flush()
   const input = host.querySelector<HTMLInputElement>('.answer-input')!
@@ -141,7 +147,7 @@ it('解答入力欄のクリックでは入力フォーカスを維持する', a
   expect(document.activeElement).toBe(input)
 })
 it('設定を閉じると設定ボタンではなく早押し操作へフォーカスを戻す', async () => {
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   const settings = host.querySelector<HTMLButtonElement>('[aria-label="設定を開く"]')!
   settings.focus()
@@ -169,7 +175,7 @@ it('3DのチェックOFFではSpaceでも押下演出を開始してからゲー
   useSettingsStore().setButtonCheckEnabled(false)
   await flush()
   await vi.dynamicImportSettled()
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   buttonView.playStartPress.mockClear()
   buttonView.playStartPress.mockImplementationOnce(() => {
@@ -188,14 +194,14 @@ it('ゲート表示中のSpaceでゲームを開始せず、ゲート後は開�
   space()
   await flush()
   expect(store.currentState).toBe(GameState.READY)
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   space()
   await flush()
   expect(store.currentState).toBe(GameState.TALKING)
 })
 it('設定表示中の背面へのSpaceで解答権を取得しない', async () => {
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   host.querySelector<HTMLButtonElement>('[aria-label="設定を開く"]')!.click()
   await flush()
@@ -209,7 +215,7 @@ it('設定表示中の背面へのSpaceで解答権を取得しない', async ()
 
 it('ready後のPlayerエラーを表示し、ゲームループと解答タイマーを停止する', async () => {
   const player = await vi.mocked(createYouTubePlayerManager).mock.results.at(-1)!.value
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   store.setCurrentQuestionIndex(0)
   store.transitionToState(GameState.QUESTIONING)
@@ -230,7 +236,7 @@ it('ready後のPlayerエラーを表示し、ゲームループと解答タイ�
 
 it('遅れて失敗する音声初期化でも稼働中のゲームを停止する', async () => {
   const player = await vi.mocked(createYouTubePlayerManager).mock.results.at(-1)!.value
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   space()
   await flush()
@@ -248,7 +254,7 @@ function analytics() {
   >
 }
 async function startQuiz() {
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   space()
   await flush()
@@ -443,7 +449,7 @@ it('App終了後のストア変更ではAnalyticsを送信しない', async () =
 
 it('設定からテーマ選択へ移っても停止を維持し、閉じたら再生する', async () => {
   const player = await vi.mocked(createYouTubePlayerManager).mock.results.at(-1)!.value
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   space()
   await flush()
@@ -477,7 +483,7 @@ it('タッチ端末の動画非表示はプレイヤーを残して領域を畳�
   store = useGameStore(pinia)
   await flush()
   useDebugStore().setHideVideoPlayerDuringAnswerOverride(true)
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   const player = host.querySelector('#youtube-player-element')
   store.transitionToState(GameState.ANSWERING)
@@ -511,7 +517,7 @@ it('タッチ端末でも押下直後はフォーカスせず500ms後の解答�
   app.mount(host)
   store = useGameStore(pinia)
   await flush()
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   store.setCurrentQuestionIndex(0)
   store.transitionToState(GameState.QUESTIONING)
@@ -534,7 +540,7 @@ it('タッチ端末でも押下直後はフォーカスせず500ms後の解答�
 it('iOSではタップ内でフォーカスし、追加の演出待ちなしで解答を開始する', async () => {
   const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone')
   try {
-    host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+    startButton().click()
     await flush()
     store.setCurrentQuestionIndex(0)
     store.transitionToState(GameState.QUESTIONING)
@@ -559,7 +565,7 @@ it('iOSではタップ内でフォーカスし、追加の演出待ちなしで�
 it.each([GameState.WAITING, GameState.TALKING])(
   '%sへの遷移時は入力を無効化・除去する前にフォーカスを外す',
   async (nextState) => {
-    host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+    startButton().click()
     await flush()
     store.setCurrentQuestionIndex(0)
     store.transitionToState(GameState.ANSWERING)
@@ -579,7 +585,7 @@ it.each([GameState.WAITING, GameState.TALKING])(
 )
 
 it('動画非表示時は直前のボタン領域高を保持し、通常表示へ戻すと解除する', async () => {
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   useDebugStore().setHideVideoPlayerDuringAnswerOverride(true)
   store.setCurrentQuestionIndex(0)
@@ -609,7 +615,7 @@ it('動画非表示時は直前のボタン領域高を保持し、通常表示�
 
 it('iOSでは同期フォーカスでキーボードが開く前にボタン領域高を保存する', async () => {
   const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone')
-  host.querySelector<HTMLButtonElement>('.start-gate')!.click()
+  startButton().click()
   await flush()
   useDebugStore().setHideVideoPlayerDuringAnswerOverride(true)
   store.setCurrentQuestionIndex(0)
@@ -637,4 +643,118 @@ it('iOSでは同期フォーカスでキーボードが開く前にボタン領�
     bounds.mockRestore()
     focus.mockRestore()
   }
+})
+
+/** ページの再読み込みに相当する。localStorage だけを引き継いで App を作り直す */
+async function reload() {
+  app.unmount()
+  document.querySelectorAll('.start-dialog').forEach((element) => element.remove())
+  const pinia = createPinia()
+  app = createApp(App).use(pinia)
+  app.mount(host)
+  store = useGameStore(pinia)
+  await flush()
+  expect(store.currentState).toBe(GameState.READY)
+}
+const attempts = { timesUntilPress: [1.5], submissionTypes: ['manual' as const] }
+function dialogText() {
+  return document.querySelector('.start-dialog:not([inert])')?.textContent ?? ''
+}
+
+it('途中経過がなければ開始窓を表示し、閉じた後はタブ復帰でも再表示しない', async () => {
+  expect(dialogText()).toContain('早押しで勝負に参加')
+  expect(dialogText()).toContain('動画や早押しボタンの音が鳴ります')
+  expect(document.activeElement).toBe(document.querySelector('.start-dialog'))
+  document.activeElement!.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }),
+  )
+  expect(document.activeElement).toBe(startButton())
+  await startQuiz()
+  document.dispatchEvent(new Event('visibilitychange'))
+  window.dispatchEvent(new Event('pageshow'))
+  await flush()
+  expect(dialogText()).toBe('')
+})
+
+it('再読み込み後に「続きから」で結果と位置を復元し、解析イベントを重複させない', async () => {
+  await startQuiz()
+  const sessionId = store.quizSessionId
+  store.recordResult(1, true, '東京', ['東京'], false, attempts)
+  await flush()
+  await reload()
+  const service = analytics()
+  const player = await vi.mocked(createYouTubePlayerManager).mock.results.at(-1)!.value
+  expect(dialogText()).toContain('前回の続きがあります')
+  expect(dialogText().replace(/\s/g, '')).toContain('1/3問終了正解1問')
+
+  startButton().click()
+  // iOSの再生許可のため、タップの同期処理内で再生まで進める
+  expect(player.seekTo).toHaveBeenLastCalledWith(24)
+  expect(player.playVideo).toHaveBeenCalledOnce()
+  await flush()
+  expect(store.currentState).toBe(GameState.TALKING)
+  expect(store.correctCount).toBe(1)
+  expect(store.quizSessionId).toBe(sessionId)
+  expect(service.logQuizSessionStarted).not.toHaveBeenCalled()
+  expect(service.logQuestionAnswered).not.toHaveBeenCalled()
+
+  store.recordResult(2, false, '大阪', [], true, { timesUntilPress: [], submissionTypes: [] })
+  await flush()
+  expect(service.logQuestionAnswered).toHaveBeenCalledOnce()
+  expect(service.logQuestionAnswered).toHaveBeenCalledWith(
+    expect.objectContaining({ quizSessionId: sessionId, questionIndex: 1 }),
+  )
+  expect(loadProgress('sample', quizFixture())?.results).toHaveLength(2)
+})
+
+it('「最初から」は記録を消して開始待ちに戻し、新しいセッションとして始める', async () => {
+  await startQuiz()
+  store.recordResult(1, true, '東京', ['東京'], false, attempts)
+  await flush()
+  await reload()
+  document.querySelector<HTMLButtonElement>('.restart-button')!.click()
+  await flush()
+  expect(store.currentState).toBe(GameState.READY)
+  expect(store.results).toEqual([])
+  expect(loadProgress('sample', quizFixture())).toBeNull()
+  space()
+  await flush()
+  expect(analytics().logQuizSessionStarted).toHaveBeenCalledOnce()
+})
+
+it('窓で選ぶ前の再読み込みでは記録を残し、結果画面に到達したら消す', async () => {
+  await startQuiz()
+  store.recordResult(1, true, '東京', ['東京'], false, attempts)
+  await flush()
+  await reload()
+  await reload()
+  expect(dialogText()).toContain('前回の続きがあります')
+  startButton().click()
+  await flush()
+  store.transitionToState(GameState.FINISHED)
+  await flush()
+  expect(loadProgress('sample', quizFixture())).toBeNull()
+})
+
+it('全問の確定後に中断した記録は、結果画面から再開し再プレイできる', async () => {
+  saveProgress('sample', quizFixture(), {
+    quizSessionId: 'saved',
+    results: [1, 2, 3].map((questionNumber) => ({
+      questionNumber,
+      isCorrect: false,
+      correctAnswer: '',
+      userAnswers: [],
+      skipped: true,
+      timesUntilPress: [],
+      submissionTypes: [],
+    })),
+  })
+  await reload()
+  startButton().click()
+  await flush()
+  expect(store.currentState).toBe(GameState.FINISHED)
+  expect(analytics().logQuizSessionCompleted).toHaveBeenCalledWith(
+    expect.objectContaining({ quizSessionId: 'saved', skippedCount: 3 }),
+  )
+  expect(dialogText()).toBe('')
 })

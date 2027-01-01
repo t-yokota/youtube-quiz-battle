@@ -44,15 +44,14 @@ describe('dark theme', () => {
     expect(rootTokens.get('--btn-replay-bg')).toBe('#e6402e')
   })
 
-  it('開始アクションとResult正解率を芥子色にする', () => {
-    expectOverrides("html[data-theme='dark'] :is(.start-gate-action, .final-rate .pct)", {
+  it('Result正解率を芥子色にする', () => {
+    expectOverrides("html[data-theme='dark'] .final-rate .pct", {
       '--color-accent': '#e8b032',
     })
   })
 
   it('画面背景を単色にしてスポットライトを付けない', () => {
     expect(rootTokens.get('--surface-app')).toBe('#171b1e')
-    expect(rootTokens.get('--gate-bg')).toBe('#171b1e')
     expect(rootTokens.get('--result-bg')).toBe('#171b1e')
     expect(rootTokens.get('--spotlight-glow')).toBe('none')
   })

@@ -4,6 +4,8 @@ interface ModalOptions {
   label: string | (() => string)
   priority: number
   close?: () => void
+  /** 開いた直後は操作要素ではなくダイアログ自体へフォーカスする（自動表示でフォーカス枠を出さない） */
+  focusContainer?: boolean
 }
 interface Layer extends ModalOptions {
   element: HTMLElement
@@ -44,9 +46,11 @@ function focusLayer(layer: Layer) {
   const target =
     preferred && layer.element.contains(preferred) && available(preferred)
       ? preferred
-      : (controls(layer).find((el) => el.hasAttribute('data-dialog-autofocus')) ??
-        controls(layer)[0] ??
-        layer.element)
+      : layer.focusContainer
+        ? layer.element
+        : (controls(layer).find((el) => el.hasAttribute('data-dialog-autofocus')) ??
+          controls(layer)[0] ??
+          layer.element)
   target.focus({ preventScroll: true })
 }
 function restoreBackground() {
@@ -151,11 +155,9 @@ function unregister(layer: Layer) {
   document.removeEventListener('focusin', onFocus, true)
   document.removeEventListener('click', onPointer, true)
   document.removeEventListener('pointerdown', onPointer, true)
-  const gate = document.querySelector<HTMLElement>('[data-dialog-return-focus="gate"]')
-  const fallback =
-    gate && available(gate)
-      ? gate
-      : [...document.querySelectorAll<HTMLElement>('[data-dialog-return-focus]')].find(available)
+  const fallback = [...document.querySelectorAll<HTMLElement>('[data-dialog-return-focus]')].find(
+    available,
+  )
   const target =
     originalFocus && originalFocus !== document.body && available(originalFocus)
       ? originalFocus
