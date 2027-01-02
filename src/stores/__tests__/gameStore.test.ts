@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useGameStore } from '../gameStore'
 import { useDebugStore } from '../debugStore'
-import { GameState } from '@/types'
+import { ButtonState, GameState } from '@/types'
 import type { QuizData } from '@/types'
 import { ThresholdEngine } from '@/services/thresholdEngine'
 
@@ -627,5 +627,36 @@ describe('guideText: TALKING 状態の案内文', () => {
     expect(store.currentState).toBe(GameState.TALKING)
     expect(store.currentQuestionIndex).toBe(-1)
     expect(store.guideText).toBe('次の問題をお待ちください')
+  })
+})
+
+describe('ボタンチェックの押下から動画の再生開始までの案内', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('READYで押下・点灯している間だけ、動画の再生を案内する', () => {
+    const store = useGameStore()
+    store.setQuizData(makeQuizData())
+    store.transitionToState(GameState.READY)
+    expect(store.guideText).toBe('ボタンを押してクイズを開始')
+
+    for (const state of [ButtonState.PUSHED, ButtonState.RELEASED]) {
+      store.setButtonState(state)
+      expect(store.isVideoStartPending).toBe(true)
+      expect(store.guideText).toBe('動画を再生します')
+    }
+
+    store.transitionToState(GameState.TALKING)
+    expect(store.isVideoStartPending).toBe(false)
+    expect(store.guideText).toBe('問題の開始をお待ちください')
+  })
+
+  it('早押しの押下・点灯では案内しない', () => {
+    const store = useGameStore()
+    store.setQuizData(makeQuizData())
+    store.transitionToState(GameState.QUESTIONING)
+    store.setButtonState(ButtonState.PUSHED)
+    expect(store.isVideoStartPending).toBe(false)
   })
 })

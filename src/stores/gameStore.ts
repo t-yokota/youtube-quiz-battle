@@ -86,6 +86,14 @@ export const useGameStore = defineStore('game', () => {
       (buttonState.value === ButtonState.PUSHED || buttonState.value === ButtonState.RELEASED),
   )
 
+  // ボタンチェックの押下から動画の再生開始（TALKING遷移）までの待ち時間。
+  // チェックOFFでは押下と同時にTALKINGへ進むため、trueにならない。
+  const isVideoStartPending = computed(
+    () =>
+      currentState.value === GameState.READY &&
+      (buttonState.value === ButtonState.PUSHED || buttonState.value === ButtonState.RELEASED),
+  )
+
   // 解答入力無効状態（入力欄の制御用）
   const isInputDisabled = computed(() => {
     return currentState.value !== GameState.ANSWERING
@@ -97,7 +105,7 @@ export const useGameStore = defineStore('game', () => {
       case GameState.LOADING:
         return '読み込み中...'
       case GameState.READY:
-        return 'ボタンを押してクイズを開始'
+        return isVideoStartPending.value ? '動画を再生します' : 'ボタンを押してクイズを開始'
       case GameState.TALKING:
         // 1問目開始前のシークで問題を飛ばした場合も結果が記録されるため「次の問題」扱いにする
         return currentQuestionIndex.value === -1 && results.value.length === 0
@@ -449,6 +457,7 @@ export const useGameStore = defineStore('game', () => {
     isButtonEnabled,
     isInputDisabled,
     isAnswerPending,
+    isVideoStartPending,
     guideText,
     gamePanelMode,
     effectiveSettings,

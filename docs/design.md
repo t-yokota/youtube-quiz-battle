@@ -344,8 +344,8 @@ stateDiagram-v2
 
 **ボタンチェック時**（ゲーム状態: READY状態、`gameStore.isButtonCheckEnabled`がtrueの場合のみ）
 
-1. ボタン押下 → PUSHED状態（ボタン押下音再生開始）
-2. `BUTTON_PUSHED_DURATION_MS`後 → RELEASED状態
+1. ボタン押下 → PUSHED状態（ボタン押下音再生開始）。解答エリアの案内を「動画を再生します」と波打つオレンジ色の3つの点に切り替え、下向き矢印を隠す
+2. `BUTTON_PUSHED_DURATION_MS`後 → RELEASED状態（案内は継続）
 3. `BUTTON_CHECK_RELEASE_MS`後 → STANDBY状態（正解音再生開始）+ ゲーム状態がTALKING状態に遷移 + 動画再生開始
 
 `isButtonCheckEnabled`がfalseの場合、READYでのボタン押下は上記の演出をすべてスキップする。動画を先頭へシーク・時間変数をリセットした上で即座にTALKING状態へ遷移し、動画再生を開始する（単純な再生ボタンとして動作）。
@@ -1542,7 +1542,7 @@ _Privacy Info_
 - **Loading Dialog**: 非表示
 - **Video Player**: 表示（サムネイルマスクで覆われている）
 - **Game Info Area**: 表示
-- **Answer Area**: ガイドテキスト「ボタンを押してクイズを開始」（下向き矢印アニメーション付き）
+- **Answer Area**: ガイドテキスト「ボタンを押してクイズを開始」（下向き矢印アニメーション付き）。ボタンチェックの押下後は、動画の再生開始まで「動画を再生します」と波打つ点（`isVideoStartPending`）
 - **Quiz Button**: STANDBY状態、操作可能（`isButtonCheckEnabled=false`の場合は再生三角アイコン表示の単純な再生ボタン）
 - **開始ゲート**: ページの読み込み後の初回だけ表示。タップで音声許諾・動画ウォームアップを実行し解除される
 
