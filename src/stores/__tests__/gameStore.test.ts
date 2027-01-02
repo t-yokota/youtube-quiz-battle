@@ -644,7 +644,7 @@ describe('ボタンチェックの押下から動画の再生開始までの案�
     for (const state of [ButtonState.PUSHED, ButtonState.RELEASED]) {
       store.setButtonState(state)
       expect(store.isVideoStartPending).toBe(true)
-      expect(store.guideText).toBe('動画を再生します')
+      expect(store.guideText).toBe('動画の再生をはじめます')
     }
 
     store.transitionToState(GameState.TALKING)

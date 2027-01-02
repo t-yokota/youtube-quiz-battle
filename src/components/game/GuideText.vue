@@ -81,8 +81,8 @@ const showDownCue = computed(
 
 .wait-dot {
   /* 端数pxの丸めで楕円にならないよう、縦横を整数pxに固定する */
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--color-accent);
   animation: wave 0.9s ease-in-out infinite;

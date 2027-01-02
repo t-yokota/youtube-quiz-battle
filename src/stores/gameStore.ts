@@ -105,7 +105,7 @@ export const useGameStore = defineStore('game', () => {
       case GameState.LOADING:
         return '読み込み中...'
       case GameState.READY:
-        return isVideoStartPending.value ? '動画を再生します' : 'ボタンを押してクイズを開始'
+        return isVideoStartPending.value ? '動画の再生をはじめます' : 'ボタンを押してクイズを開始'
       case GameState.TALKING:
         // 1問目開始前のシークで問題を飛ばした場合も結果が記録されるため「次の問題」扱いにする
         return currentQuestionIndex.value === -1 && results.value.length === 0
