@@ -2,16 +2,12 @@
 import { computed } from 'vue'
 import { useGameStore } from '@/stores/gameStore'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { BUTTON_MODE_OPTIONS, BUTTON_MODEL_OPTIONS } from '@/constants/button'
+import SettingsSelect from './SettingsSelect.vue'
 defineProps<{ volumeLevel: number }>()
 const emit = defineEmits<{ updateVolume: [level: number]; openThemeSwitcher: [] }>()
 const gameStore = useGameStore()
 const settingsStore = useSettingsStore()
-function changeMode(event: Event) {
-  settingsStore.setButtonMode((event.target as HTMLSelectElement).value)
-}
-function changeModel(event: Event) {
-  settingsStore.setButtonModel((event.target as HTMLSelectElement).value)
-}
 function handleVolumeChange(level: number) {
   emit('updateVolume', level)
 }
@@ -168,37 +164,23 @@ const handleButtonCheckToggle = () => {
         <label for="button-mode" class="setting-label">ボタンの表示方式</label>
         <p class="seek-description">早押しボタンの見た目</p>
       </div>
-      <span class="settings-select-wrap">
-        <span class="settings-select-size" aria-hidden="true">{{
-          settingsStore.button.renderMode.toUpperCase()
-        }}</span>
-        <select
-          class="settings-select"
-          id="button-mode"
-          :value="settingsStore.button.renderMode"
-          @change="changeMode"
-        >
-          <option value="2d">2D</option>
-          <option value="3d">3D</option>
-        </select>
-      </span>
+      <SettingsSelect
+        id="button-mode"
+        label="ボタンの表示方式"
+        :model-value="settingsStore.button.renderMode"
+        :options="BUTTON_MODE_OPTIONS"
+        @update:model-value="settingsStore.setButtonMode"
+      />
     </div>
     <div v-if="settingsStore.button.renderMode === '3d'" class="setting-row button-model-row">
       <label for="button-model" class="setting-label">ボタンタイプ</label>
-      <span class="settings-select-wrap">
-        <span class="settings-select-size" aria-hidden="true">{{
-          settingsStore.button.modelId === 'simple-round-v1' ? '丸型' : '箱型（大ランプ）'
-        }}</span>
-        <select
-          class="settings-select"
-          id="button-model"
-          :value="settingsStore.button.modelId"
-          @change="changeModel"
-        >
-          <option value="simple-round-v1">丸型</option>
-          <option value="waseda-style-v1">箱型（大ランプ）</option>
-        </select>
-      </span>
+      <SettingsSelect
+        id="button-model"
+        label="ボタンタイプ"
+        :model-value="settingsStore.button.modelId"
+        :options="BUTTON_MODEL_OPTIONS"
+        @update:model-value="settingsStore.setButtonModel"
+      />
     </div>
   </section>
 
@@ -213,65 +195,3 @@ const handleButtonCheckToggle = () => {
     </div>
   </section>
 </template>
-
-<style scoped>
-.settings-select-wrap {
-  --select-padding: calc(0.375 * var(--settings-layout-unit)) calc(2 * var(--settings-layout-unit))
-    calc(0.375 * var(--settings-layout-unit)) calc(0.75 * var(--settings-layout-unit));
-  position: relative;
-  max-width: 55%;
-  min-width: 0;
-  font-size: var(--settings-font-unit);
-  font-weight: 700;
-  line-height: 1.4;
-}
-.settings-select-size {
-  display: block;
-  visibility: hidden;
-  white-space: nowrap;
-  overflow: hidden;
-  min-height: var(--settings-control-height);
-  padding: var(--select-padding);
-  border: 1px solid transparent;
-}
-/* 矢印の右余白を端末によらず揃えるため、標準の矢印の代わりに描画する */
-.settings-select-wrap::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: calc(0.9375 * var(--settings-layout-unit));
-  width: calc(0.4375 * var(--settings-layout-unit));
-  height: calc(0.4375 * var(--settings-layout-unit));
-  border: solid var(--color-text-main);
-  border-width: 0 2px 2px 0;
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-}
-select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: var(--settings-control-height);
-  padding: var(--select-padding);
-  appearance: none;
-  border: 1px solid var(--color-accent);
-  border-radius: var(--settings-control-radius);
-  background: var(--input-bg);
-  color: var(--color-text-main);
-  font-family: inherit;
-  font-size: var(--settings-font-unit);
-  font-weight: 700;
-  line-height: 1.4;
-  cursor: pointer;
-}
-select:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-option {
-  color: var(--color-text-main);
-  background: var(--input-bg);
-}
-</style>

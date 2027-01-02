@@ -2,6 +2,15 @@
 export const DRAG_THRESHOLD_PX = 8
 export type ButtonMode = '2d' | '3d'
 export type ButtonModelId = 'simple-round-v1' | 'waseda-style-v1'
+export const BUTTON_MODE_OPTIONS: readonly { value: ButtonMode; label: string }[] = [
+  { value: '2d', label: '2D' },
+  { value: '3d', label: '3D' },
+]
+// 括弧は半角。全角の閉じ括弧は字幅の右半分が空白になり、右の余白が広く見えるため
+export const BUTTON_MODEL_OPTIONS: readonly { value: ButtonModelId; label: string }[] = [
+  { value: 'simple-round-v1', label: '丸型' },
+  { value: 'waseda-style-v1', label: '箱型 (大ランプ)' },
+]
 export interface ButtonSettings {
   schemaVersion: 1
   renderMode: ButtonMode
