@@ -18,8 +18,8 @@ it('表示方式→3Dタイプの階層を表示し、プレイ中も表示設�
   app.mount(host)
   cleanup = () => app.unmount()
   const mode = host.querySelector<HTMLSelectElement>('#button-mode')!
-  expect(mode.closest('section')!.lastElementChild!.textContent).toBe(
-    '早押しボタンの見た目を切り替えます',
+  expect(mode.closest('.setting-row')!.querySelector('.seek-description')!.textContent).toBe(
+    '早押しボタンの見た目',
   )
   expect(mode.value).toBe('3d')
   expect(host.querySelector<HTMLSelectElement>('#button-model')!.value).toBe('simple-round-v1')
@@ -35,8 +35,8 @@ it('表示方式→3Dタイプの階層を表示し、プレイ中も表示設�
     '丸型',
     '箱型（大ランプ）',
   ])
-  expect(mode.closest('section')!.lastElementChild!.textContent).toBe(
-    '早押しボタンの見た目を切り替えます',
+  expect(mode.closest('.setting-row')!.querySelector('.seek-description')!.textContent).toBe(
+    '早押しボタンの見た目',
   )
   model.value = 'waseda-style-v1'
   model.dispatchEvent(new Event('change'))
