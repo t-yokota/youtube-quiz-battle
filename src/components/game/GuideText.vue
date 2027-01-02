@@ -84,7 +84,7 @@ const showDownCue = computed(
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--wait-dot-color);
+  background: var(--color-accent);
   animation: wave 0.9s ease-in-out infinite;
 }
 

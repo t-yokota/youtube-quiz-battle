@@ -103,7 +103,6 @@ html,
   /* --- タイマー・リザルト表示 --- */
   --timer-track: #dededa;
   --timer-hole: var(--surface-panel);
-  --wait-dot-color: #e57613;
   --banner-correct-bg: rgba(23, 135, 88, 0.12);
   --banner-wrong-bg: rgba(204, 76, 57, 0.12);
 }

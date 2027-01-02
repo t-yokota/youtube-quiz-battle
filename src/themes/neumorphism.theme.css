@@ -125,7 +125,6 @@
   /* --- タイマー・リザルト表示 --- */
   --timer-track: #cdd3e0;
   --timer-hole: #e3e7f0;
-  --wait-dot-color: #e57613;
   --banner-correct-bg: rgba(47, 191, 143, 0.15);
   --banner-wrong-bg: rgba(232, 96, 76, 0.15);
   /* --- 形状（丸みを強める） --- */
