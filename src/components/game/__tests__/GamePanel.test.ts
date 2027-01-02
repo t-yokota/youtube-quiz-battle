@@ -95,7 +95,7 @@ it('ボタンチェックの押下から動画の再生開始まで、矢印の�
 
     store.setButtonState(ButtonState.PUSHED)
     await nextTick()
-    expect(host.querySelector('.guide-message')?.textContent).toBe('動画を再生します')
+    expect(host.querySelector('.guide-message')?.textContent).toBe('動画の再生をはじめます')
     expect(host.querySelectorAll('.wait-dot')).toHaveLength(3)
     expect(host.querySelector('.down-cue')).toBeNull()
 
