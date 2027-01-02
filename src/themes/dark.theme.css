@@ -100,7 +100,6 @@
   /* --- タイマー・リザルト表示 --- */
   --timer-track: var(--surface-raised);
   --timer-hole: var(--surface-panel);
-  --wait-dot-color: #e57613;
   --banner-correct-bg: rgba(67, 214, 141, 0.15);
   --banner-wrong-bg: rgba(239, 83, 64, 0.15);
 }
