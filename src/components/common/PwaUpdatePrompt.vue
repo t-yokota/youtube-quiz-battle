@@ -96,7 +96,7 @@ async function applyUpdate() {
   justify-content: center;
   padding: 0.75rem 1.25rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: 999px;
   background: #262626;
   color: #fff;
   box-shadow: var(--toast-shadow, none);
