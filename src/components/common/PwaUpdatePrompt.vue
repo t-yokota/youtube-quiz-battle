@@ -73,7 +73,7 @@ onBeforeUnmount(() => window.clearTimeout(updateTimer))
               isUpdating
                 ? '更新しています…'
                 : updateFailed
-                  ? '更新できませんでした。もう一度お試しください'
+                  ? '更新できませんでした\nもう一度お試しください'
                   : '新しいバージョンがあります'
             }}
           </p>
@@ -125,6 +125,7 @@ onBeforeUnmount(() => window.clearTimeout(updateTimer))
   font-size: calc(0.8125 * var(--ui-font-unit));
   font-weight: 700;
   line-height: 1.4;
+  white-space: pre-line;
 }
 
 .pwa-update-toast {
