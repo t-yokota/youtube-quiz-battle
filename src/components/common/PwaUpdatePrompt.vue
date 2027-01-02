@@ -74,7 +74,7 @@ async function applyUpdate() {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  padding: 0.625rem 0.625rem 0.625rem 0.875rem;
   border: var(--panel-border);
   border-radius: 0.75rem;
   background: var(--surface-panel);
@@ -110,14 +110,14 @@ async function applyUpdate() {
 .pwa-update-actions {
   display: flex;
   flex: 0 0 auto;
-  gap: 0.5rem;
+  gap: 0.375rem;
 }
 
 .pwa-update-dismiss,
 .pwa-update-action {
   position: relative;
-  min-height: 32px;
-  padding: 0.25rem 0.625rem;
+  min-height: 36px;
+  padding: 0.375rem 0.75rem;
   border-radius: 0.5rem;
   font: inherit;
   font-size: calc(0.75 * var(--ui-font-unit));
@@ -129,7 +129,7 @@ async function applyUpdate() {
 .pwa-update-dismiss::after,
 .pwa-update-action::after {
   position: absolute;
-  inset: -7px 0;
+  inset: -5px 0;
   content: '';
 }
 
@@ -169,7 +169,7 @@ async function applyUpdate() {
     align-items: stretch;
     flex-direction: column;
     gap: 0.375rem;
-    padding-block: 0.625rem 0.5rem;
+    padding-block: 0.75rem 0.625rem;
   }
 
   .pwa-update-actions {
