@@ -34,7 +34,7 @@ it('現在のモデルを示し、切替先を通知する。外部変更と操�
   app.mount(host)
   try {
     const button = host.querySelector('button')!
-    expect(button.getAttribute('aria-label')).toBe('箱型（大ランプ）に切り替え')
+    expect(button.getAttribute('aria-label')).toBe('箱型 (大ランプ) に切り替え')
     button.click()
     await beginRotation()
     expect(toggle).toHaveBeenCalledOnce()
