@@ -216,6 +216,8 @@ const handleButtonCheckToggle = () => {
 
 <style scoped>
 .settings-select-wrap {
+  --select-padding: calc(0.375 * var(--settings-layout-unit)) calc(2 * var(--settings-layout-unit))
+    calc(0.375 * var(--settings-layout-unit)) calc(0.75 * var(--settings-layout-unit));
   position: relative;
   max-width: 55%;
   min-width: 0;
@@ -229,9 +231,21 @@ const handleButtonCheckToggle = () => {
   white-space: nowrap;
   overflow: hidden;
   min-height: var(--settings-control-height);
-  padding: calc(0.375 * var(--settings-layout-unit)) calc(2 * var(--settings-layout-unit))
-    calc(0.375 * var(--settings-layout-unit)) calc(0.625 * var(--settings-layout-unit));
+  padding: var(--select-padding);
   border: 1px solid transparent;
+}
+/* 矢印の右余白を端末によらず揃えるため、標準の矢印の代わりに描画する */
+.settings-select-wrap::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(0.9375 * var(--settings-layout-unit));
+  width: calc(0.4375 * var(--settings-layout-unit));
+  height: calc(0.4375 * var(--settings-layout-unit));
+  border: solid var(--color-text-main);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
 }
 select {
   position: absolute;
@@ -240,7 +254,8 @@ select {
   height: 100%;
   min-width: 0;
   min-height: var(--settings-control-height);
-  padding: calc(0.375 * var(--settings-layout-unit)) calc(0.625 * var(--settings-layout-unit));
+  padding: var(--select-padding);
+  appearance: none;
   border: 1px solid var(--color-accent);
   border-radius: var(--settings-control-radius);
   background: var(--input-bg);
