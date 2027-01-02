@@ -120,7 +120,13 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
                 <p>
                   ゲーム改善のため匿名の利用データを収集しています。入力した解答内容も統計処理の対象ですが、個人を直接識別できる形では保存しません。
                 </p>
-                <p>収集する情報: プレイ統計、エラー情報、デバイス情報、入力した解答内容</p>
+                <p id="privacy-list-title" class="privacy-list-title">収集する情報</p>
+                <ul class="privacy-list" aria-labelledby="privacy-list-title">
+                  <li>プレイ統計</li>
+                  <li>エラー情報</li>
+                  <li>デバイス情報</li>
+                  <li>入力した解答内容</li>
+                </ul>
               </div>
             </section>
 
@@ -551,8 +557,36 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
   margin: 0;
 }
 
-.privacy-text p + p {
-  margin-top: calc(0.25 * var(--settings-layout-unit));
+.privacy-text .privacy-list-title {
+  margin-top: calc(0.625 * var(--settings-layout-unit));
+  font-weight: 700;
+}
+
+/* 2列に並べて高さを抑える */
+.privacy-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(0.125 * var(--settings-layout-unit)) calc(0.75 * var(--settings-layout-unit));
+  margin: calc(0.25 * var(--settings-layout-unit)) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.privacy-list li {
+  position: relative;
+  padding-left: var(--settings-layout-unit);
+}
+
+.privacy-list li::before {
+  content: '';
+  position: absolute;
+  left: calc(0.125 * var(--settings-layout-unit));
+  top: 0.725em;
+  width: calc(0.3125 * var(--settings-layout-unit));
+  height: calc(0.3125 * var(--settings-layout-unit));
+  border-radius: 50%;
+  background: var(--color-accent);
+  transform: translateY(-50%);
 }
 
 /* Primary Button */
