@@ -265,10 +265,10 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
 /* Modal Content */
 .modal-content {
   overflow-y: auto;
-  padding: calc(0.625 * var(--settings-layout-unit)) var(--settings-layout-unit);
+  padding: calc(0.75 * var(--settings-layout-unit)) var(--settings-layout-unit);
   display: flex;
   flex-direction: column;
-  gap: calc(0.5 * var(--settings-layout-unit));
+  gap: calc(0.875 * var(--settings-layout-unit));
 }
 
 /* 子コンポーネントの表示トークンと共通コントロールを設定画面で統一する。 */
@@ -276,12 +276,12 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
 :deep(.settings-section) {
   display: flex;
   flex-direction: column;
-  gap: calc(0.375 * var(--settings-layout-unit));
+  gap: calc(0.5 * var(--settings-layout-unit));
 }
 
 :deep(.settings-section + .settings-section) {
   border-top: 1px solid var(--color-line);
-  padding-top: calc(0.5 * var(--settings-layout-unit));
+  padding-top: calc(0.875 * var(--settings-layout-unit));
 }
 
 :deep(.section-title) {
@@ -304,6 +304,7 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
 :deep(.setting-copy) {
   display: flex;
   flex-direction: column;
+  gap: calc(0.375 * var(--settings-layout-unit));
   flex: 1;
   min-width: 0;
   line-height: 1.35;
