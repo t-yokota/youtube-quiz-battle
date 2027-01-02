@@ -581,12 +581,12 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
   content: '';
   position: absolute;
   left: calc(0.125 * var(--settings-layout-unit));
-  top: 0.725em;
-  width: calc(0.3125 * var(--settings-layout-unit));
-  height: calc(0.3125 * var(--settings-layout-unit));
+  top: calc(0.725em - 2.5px);
+  /* 端数のpxで縦横の丸めがずれ、楕円になるのを防ぐ */
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--color-accent);
-  transform: translateY(-50%);
 }
 
 /* Primary Button */
