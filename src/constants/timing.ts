@@ -114,3 +114,6 @@ export const YT_PLAYER_READY_TIMEOUT_MS = 10000
 
 /** 終端からの復帰指示が反映されない場合の再試行間隔。 */
 export const END_SEEK_RETRY_MS = 500
+
+/** アプリの更新要求後、再読み込みを待つ期限（ミリ秒）。過ぎたら失敗として操作を戻す。 */
+export const PWA_UPDATE_TIMEOUT_MS = 10000

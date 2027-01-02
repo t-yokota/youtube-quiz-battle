@@ -89,6 +89,7 @@ const isSettingsOpen = ref(false)
 // UI テーマ（起動時に保存済みテーマを適用）
 useTheme()
 const isThemeSwitcherOpen = ref(false)
+const isUpdateNoticeOpen = ref(false)
 
 const handleOpenThemeSwitcher = () => {
   // 設定モーダルから開くため、先に閉じてから表示する
@@ -117,6 +118,7 @@ function isGameInputBlocked(): boolean {
     isSettingsOpen.value ||
     isThemeSwitcherOpen.value ||
     isOrientationOpen.value ||
+    isUpdateNoticeOpen.value ||
     initError.value !== null
   )
 }
@@ -261,6 +263,24 @@ function handleAnswerSubmit(answer: string) {
 // ResultActions もう一度プレイ → GameManager に委譲
 function handleReplay() {
   session.replay()
+}
+
+// 更新通知は画面全体を暗くして操作を止めるため、動画の開始操作から結果画面までは保留する
+const isPlaying = computed(() => {
+  switch (gameStore.currentState) {
+    case GameState.LOADING:
+    case GameState.FINISHED:
+      return false
+    case GameState.READY:
+      return gameStore.buttonState !== ButtonState.STANDBY
+    default:
+      return true
+  }
+})
+
+function handleUpdateNoticeVisibility(visible: boolean) {
+  isUpdateNoticeOpen.value = visible
+  if (!visible) void focusGameControl()
 }
 
 // SettingsModal
@@ -442,7 +462,7 @@ onBeforeUnmount(() => {
       @action="handleErrorAction"
     />
 
-    <PwaUpdatePrompt />
+    <PwaUpdatePrompt :deferred="isPlaying" @visibility-change="handleUpdateNoticeVisibility" />
   </div>
 </template>
 

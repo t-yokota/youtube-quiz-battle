@@ -1,6 +1,7 @@
 import { createApp, nextTick, ref, type Ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { PWA_UPDATE_TIMEOUT_MS } from '@/constants/timing'
 import PwaUpdatePrompt from '@/components/common/PwaUpdatePrompt.vue'
 
 const swMock = vi.hoisted(() => ({
@@ -111,5 +112,38 @@ describe('PwaUpdatePrompt', () => {
     })
     expect(document.querySelector<HTMLButtonElement>('.pwa-update-action')?.disabled).toBe(false)
     expect(document.querySelector('.pwa-update-toast')).toBeNull()
+  })
+
+  it('更新中はEscapeで閉じない', async () => {
+    const escape = () =>
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    swMock.needRefresh.value = true
+    await nextTick()
+    document.querySelector<HTMLButtonElement>('.pwa-update-action')!.click()
+    await nextTick()
+    escape()
+    await nextTick()
+    expect(document.querySelector('.pwa-update-toast')).not.toBeNull()
+    expect(swMock.needRefresh.value).toBe(true)
+  })
+
+  it('再読み込みされないまま期限を過ぎたら、失敗表示に戻して閉じられる', async () => {
+    vi.useFakeTimers()
+    try {
+      swMock.needRefresh.value = true
+      await nextTick()
+      document.querySelector<HTMLButtonElement>('.pwa-update-action')!.click()
+      await vi.advanceTimersByTimeAsync(PWA_UPDATE_TIMEOUT_MS - 1)
+      expect(document.querySelector('.pwa-update-toast')).not.toBeNull()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(document.querySelector('.pwa-update-message')?.textContent).toContain(
+        '更新できませんでした',
+      )
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await nextTick()
+      expect(swMock.needRefresh.value).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
