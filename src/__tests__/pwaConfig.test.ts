@@ -27,7 +27,9 @@ describe('PWA configuration', () => {
     expect(appSource).toContain(
       "import PwaUpdatePrompt from './components/common/PwaUpdatePrompt.vue'",
     )
-    expect(appSource).toContain('<PwaUpdatePrompt />')
+    const tag = appSource.match(/<PwaUpdatePrompt\b[^>]*\/>/)?.[0]
+    expect(tag).toBeDefined()
+    expect(tag).not.toContain('v-if')
   })
 
   it('iOS向けアイコンとPWA派生アイコンを用意する', () => {
@@ -54,7 +56,9 @@ describe('PWA configuration', () => {
     ]) {
       expect(existsSync(resolve(root, obsoleteAsset)), obsoleteAsset).toBe(false)
     }
-    expect(indexHtml).toContain('<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />')
+    expect(indexHtml).toContain(
+      '<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />',
+    )
     expect(viteConfig).toContain('src: `${BASE_PATH}assets/icons/icon.svg`')
     expect(viteConfig).toMatch(
       /src: `\$\{BASE_PATH\}assets\/icons\/icon\.svg`,\s+sizes: 'any',\s+type: 'image\/svg\+xml',\s+purpose: 'any maskable'/,
