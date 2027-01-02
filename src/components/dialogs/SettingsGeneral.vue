@@ -34,7 +34,10 @@ const handleButtonCheckToggle = () => {
   <!-- Audio Settings -->
   <section class="settings-section">
     <div class="setting-row">
-      <span class="setting-label">効果音の音量</span>
+      <div class="setting-copy">
+        <span class="setting-label">効果音の音量</span>
+        <p class="seek-description">早押しと正誤判定の音</p>
+      </div>
       <div class="volume-slider">
         <!-- Volume Icon SVG -->
         <svg
@@ -113,13 +116,15 @@ const handleButtonCheckToggle = () => {
         />
       </div>
     </div>
-    <p class="seek-description">早押しボタンと正誤判定の効果音に適用されます</p>
   </section>
 
   <!-- Seek Settings -->
   <section class="settings-section">
     <div class="setting-row">
-      <span class="setting-label">シークバーの操作を許可する</span>
+      <div class="setting-copy">
+        <span class="setting-label">シークバーの操作を許可する</span>
+        <p class="seek-description">飛ばした問題はスキップ扱いになります</p>
+      </div>
       <button
         type="button"
         class="ui-switch"
@@ -133,13 +138,15 @@ const handleButtonCheckToggle = () => {
         </span>
       </button>
     </div>
-    <p class="seek-description">シークで飛ばした問題はスキップ扱いになります</p>
   </section>
 
   <!-- Button Check Settings -->
   <section class="settings-section">
     <div class="setting-row">
-      <span class="setting-label">ボタンチェック演出を行う</span>
+      <div class="setting-copy">
+        <span class="setting-label">ボタンチェック演出を行う</span>
+        <p class="seek-description">動画再生の前に演出を行います</p>
+      </div>
       <button
         type="button"
         class="ui-switch"
@@ -153,12 +160,14 @@ const handleButtonCheckToggle = () => {
         </span>
       </button>
     </div>
-    <p class="seek-description">動画再生の前にボタンチェックの演出を行います</p>
   </section>
 
   <section class="settings-section">
     <div class="setting-row">
-      <label for="button-mode" class="setting-label">ボタンの表示方式</label>
+      <div class="setting-copy">
+        <label for="button-mode" class="setting-label">ボタンの表示方式</label>
+        <p class="seek-description">早押しボタンの見た目</p>
+      </div>
       <span class="settings-select-wrap">
         <span class="settings-select-size" aria-hidden="true">{{
           settingsStore.button.renderMode.toUpperCase()
@@ -191,16 +200,17 @@ const handleButtonCheckToggle = () => {
         </select>
       </span>
     </div>
-    <p class="seek-description">早押しボタンの見た目を切り替えます</p>
   </section>
 
   <!-- UI Theme -->
   <section class="settings-section">
     <div class="setting-row">
-      <span class="setting-label">UIテーマ</span>
+      <div class="setting-copy">
+        <span class="setting-label">UIテーマ</span>
+        <p class="seek-description">アプリ全体の見た目</p>
+      </div>
       <button type="button" class="theme-button" @click="emit('openThemeSwitcher')">えらぶ</button>
     </div>
-    <p class="seek-description">アプリ全体の見た目を切り替えます</p>
   </section>
 </template>
 

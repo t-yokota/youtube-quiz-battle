@@ -56,9 +56,11 @@ describe('SettingsModal', () => {
   })
 
   it('設定変更UIと項目間隔を専用レイアウトunitで縮尺する', () => {
-    expect(selectorBlock('.modal-content')).toContain('padding: var(--settings-layout-unit)')
     expect(selectorBlock('.modal-content')).toContain(
-      'gap: calc(1.125 * var(--settings-layout-unit))',
+      'padding: calc(0.625 * var(--settings-layout-unit)) var(--settings-layout-unit)',
+    )
+    expect(selectorBlock('.modal-content')).toContain(
+      'gap: calc(0.5 * var(--settings-layout-unit))',
     )
     expect(selectorBlock('.setting-row')).toContain('min-height: var(--settings-control-height)')
     expect(selectorBlock('.ui-switch')).toContain('min-height: var(--settings-control-height)')
