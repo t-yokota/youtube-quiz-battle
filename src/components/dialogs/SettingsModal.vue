@@ -120,7 +120,8 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
                 <p>
                   ゲーム改善のため匿名の利用データを収集しています。入力した解答内容も統計処理の対象ですが、個人を直接識別できる形では保存しません。
                 </p>
-                <ul class="privacy-list">
+                <p id="privacy-list-title" class="privacy-list-title">収集する情報</p>
+                <ul class="privacy-list" aria-labelledby="privacy-list-title">
                   <li>プレイ統計</li>
                   <li>エラー情報</li>
                   <li>デバイス情報</li>
@@ -193,7 +194,7 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: calc(0.75 * var(--settings-layout-unit)) var(--settings-layout-unit);
+  padding: calc(0.5 * var(--settings-layout-unit)) var(--settings-layout-unit);
   border-bottom: 1px solid var(--color-line);
 }
 
@@ -270,10 +271,10 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
 /* Modal Content */
 .modal-content {
   overflow-y: auto;
-  padding: var(--settings-layout-unit);
+  padding: calc(0.75 * var(--settings-layout-unit)) var(--settings-layout-unit);
   display: flex;
   flex-direction: column;
-  gap: calc(1.125 * var(--settings-layout-unit));
+  gap: calc(0.875 * var(--settings-layout-unit));
 }
 
 /* 子コンポーネントの表示トークンと共通コントロールを設定画面で統一する。 */
@@ -286,7 +287,7 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
 
 :deep(.settings-section + .settings-section) {
   border-top: 1px solid var(--color-line);
-  padding-top: var(--settings-layout-unit);
+  padding-top: calc(0.875 * var(--settings-layout-unit));
 }
 
 :deep(.section-title) {
@@ -296,13 +297,27 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
   color: var(--color-text-main);
 }
 
-/* 設定行（1段目: 見出しを兼ねるラベル + 右揃えの操作 UI） */
+/* 設定行（左: ラベルと説明 / 右: 操作 UI） */
 :deep(.setting-row) {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: calc(0.625 * var(--settings-layout-unit));
   min-height: var(--settings-control-height);
+}
+
+/* 説明をラベルの直下に置き、操作 UI の高さの中へ収める */
+:deep(.setting-copy) {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.375 * var(--settings-layout-unit));
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+:deep(.setting-row > :not(.setting-copy, .setting-label)) {
+  flex-shrink: 0;
 }
 
 :deep(.theme-button) {
@@ -535,29 +550,43 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
 .privacy-text {
   font-size: calc(0.875 * var(--settings-font-unit));
   color: var(--color-text-dim);
-  line-height: 1.55;
+  line-height: 1.45;
 }
 
 .privacy-text p {
-  margin: 0 0 calc(0.5 * var(--settings-layout-unit)) 0;
+  margin: 0;
 }
 
+.privacy-text .privacy-list-title {
+  margin-top: calc(0.625 * var(--settings-layout-unit));
+  font-weight: 700;
+}
+
+/* 2列に並べて高さを抑える */
 .privacy-list {
-  margin: 0;
-  padding-left: calc(0.25 * var(--settings-layout-unit));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(0.125 * var(--settings-layout-unit)) calc(0.75 * var(--settings-layout-unit));
+  margin: calc(0.25 * var(--settings-layout-unit)) 0 0;
+  padding: 0;
   list-style: none;
 }
 
 .privacy-list li {
-  margin-bottom: calc(0.125 * var(--settings-layout-unit));
   position: relative;
-  padding-left: calc(0.75 * var(--settings-layout-unit));
+  padding-left: var(--settings-layout-unit);
 }
 
 .privacy-list li::before {
-  content: '-';
+  content: '';
   position: absolute;
-  left: 0;
+  left: calc(0.125 * var(--settings-layout-unit));
+  top: calc(0.725em - 2.5px);
+  /* 端数のpxで縦横の丸めがずれ、楕円になるのを防ぐ */
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
 }
 
 /* Primary Button */
@@ -574,6 +603,7 @@ useModalLayer(overlayRef, () => props.isOpen, { label: '設定', priority: 1000,
   cursor: pointer;
   transition: background 0.2s;
   align-self: center;
+  margin-top: calc(0.25 * var(--settings-layout-unit));
   min-width: calc(7.5 * var(--settings-layout-unit));
 }
 

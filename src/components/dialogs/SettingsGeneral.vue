@@ -2,16 +2,12 @@
 import { computed } from 'vue'
 import { useGameStore } from '@/stores/gameStore'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { BUTTON_MODE_OPTIONS, BUTTON_MODEL_OPTIONS } from '@/constants/button'
+import SettingsSelect from './SettingsSelect.vue'
 defineProps<{ volumeLevel: number }>()
 const emit = defineEmits<{ updateVolume: [level: number]; openThemeSwitcher: [] }>()
 const gameStore = useGameStore()
 const settingsStore = useSettingsStore()
-function changeMode(event: Event) {
-  settingsStore.setButtonMode((event.target as HTMLSelectElement).value)
-}
-function changeModel(event: Event) {
-  settingsStore.setButtonModel((event.target as HTMLSelectElement).value)
-}
 function handleVolumeChange(level: number) {
   emit('updateVolume', level)
 }
@@ -34,7 +30,10 @@ const handleButtonCheckToggle = () => {
   <!-- Audio Settings -->
   <section class="settings-section">
     <div class="setting-row">
-      <span class="setting-label">効果音の音量</span>
+      <div class="setting-copy">
+        <span class="setting-label">効果音の音量</span>
+        <p class="seek-description">早押しと正誤判定の音</p>
+      </div>
       <div class="volume-slider">
         <!-- Volume Icon SVG -->
         <svg
@@ -113,13 +112,15 @@ const handleButtonCheckToggle = () => {
         />
       </div>
     </div>
-    <p class="seek-description">早押しボタンと正誤判定の効果音に適用されます</p>
   </section>
 
   <!-- Seek Settings -->
   <section class="settings-section">
     <div class="setting-row">
-      <span class="setting-label">シークバーの操作を許可する</span>
+      <div class="setting-copy">
+        <span class="setting-label">シークバーの操作を許可する</span>
+        <p class="seek-description">飛ばした問題はスキップ扱いになります</p>
+      </div>
       <button
         type="button"
         class="ui-switch"
@@ -133,13 +134,15 @@ const handleButtonCheckToggle = () => {
         </span>
       </button>
     </div>
-    <p class="seek-description">シークで飛ばした問題はスキップ扱いになります</p>
   </section>
 
   <!-- Button Check Settings -->
   <section class="settings-section">
     <div class="setting-row">
-      <span class="setting-label">ボタンチェック演出を行う</span>
+      <div class="setting-copy">
+        <span class="setting-label">ボタンチェック演出を行う</span>
+        <p class="seek-description">動画再生の前に演出を行います</p>
+      </div>
       <button
         type="button"
         class="ui-switch"
@@ -153,100 +156,42 @@ const handleButtonCheckToggle = () => {
         </span>
       </button>
     </div>
-    <p class="seek-description">動画再生の前にボタンチェックの演出を行います</p>
   </section>
 
   <section class="settings-section">
     <div class="setting-row">
-      <label for="button-mode" class="setting-label">ボタンの表示方式</label>
-      <span class="settings-select-wrap">
-        <span class="settings-select-size" aria-hidden="true">{{
-          settingsStore.button.renderMode.toUpperCase()
-        }}</span>
-        <select
-          class="settings-select"
-          id="button-mode"
-          :value="settingsStore.button.renderMode"
-          @change="changeMode"
-        >
-          <option value="2d">2D</option>
-          <option value="3d">3D</option>
-        </select>
-      </span>
+      <div class="setting-copy">
+        <label for="button-mode" class="setting-label">ボタンの表示方式</label>
+        <p class="seek-description">早押しボタンの見た目</p>
+      </div>
+      <SettingsSelect
+        id="button-mode"
+        label="ボタンの表示方式"
+        :model-value="settingsStore.button.renderMode"
+        :options="BUTTON_MODE_OPTIONS"
+        @update:model-value="settingsStore.setButtonMode"
+      />
     </div>
     <div v-if="settingsStore.button.renderMode === '3d'" class="setting-row button-model-row">
       <label for="button-model" class="setting-label">ボタンタイプ</label>
-      <span class="settings-select-wrap">
-        <span class="settings-select-size" aria-hidden="true">{{
-          settingsStore.button.modelId === 'simple-round-v1' ? '丸型' : '箱型（大ランプ）'
-        }}</span>
-        <select
-          class="settings-select"
-          id="button-model"
-          :value="settingsStore.button.modelId"
-          @change="changeModel"
-        >
-          <option value="simple-round-v1">丸型</option>
-          <option value="waseda-style-v1">箱型（大ランプ）</option>
-        </select>
-      </span>
+      <SettingsSelect
+        id="button-model"
+        label="ボタンタイプ"
+        :model-value="settingsStore.button.modelId"
+        :options="BUTTON_MODEL_OPTIONS"
+        @update:model-value="settingsStore.setButtonModel"
+      />
     </div>
-    <p class="seek-description">早押しボタンの見た目を切り替えます</p>
   </section>
 
   <!-- UI Theme -->
   <section class="settings-section">
     <div class="setting-row">
-      <span class="setting-label">UIテーマ</span>
+      <div class="setting-copy">
+        <span class="setting-label">UIテーマ</span>
+        <p class="seek-description">アプリ全体の見た目</p>
+      </div>
       <button type="button" class="theme-button" @click="emit('openThemeSwitcher')">えらぶ</button>
     </div>
-    <p class="seek-description">アプリ全体の見た目を切り替えます</p>
   </section>
 </template>
-
-<style scoped>
-.settings-select-wrap {
-  position: relative;
-  max-width: 55%;
-  min-width: 0;
-  font-size: var(--settings-font-unit);
-  font-weight: 700;
-  line-height: 1.4;
-}
-.settings-select-size {
-  display: block;
-  visibility: hidden;
-  white-space: nowrap;
-  overflow: hidden;
-  min-height: var(--settings-control-height);
-  padding: calc(0.375 * var(--settings-layout-unit)) calc(2 * var(--settings-layout-unit))
-    calc(0.375 * var(--settings-layout-unit)) calc(0.625 * var(--settings-layout-unit));
-  border: 1px solid transparent;
-}
-select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: var(--settings-control-height);
-  padding: calc(0.375 * var(--settings-layout-unit)) calc(0.625 * var(--settings-layout-unit));
-  border: 1px solid var(--color-accent);
-  border-radius: var(--settings-control-radius);
-  background: var(--input-bg);
-  color: var(--color-text-main);
-  font-family: inherit;
-  font-size: var(--settings-font-unit);
-  font-weight: 700;
-  line-height: 1.4;
-  cursor: pointer;
-}
-select:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-option {
-  color: var(--color-text-main);
-  background: var(--input-bg);
-}
-</style>

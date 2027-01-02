@@ -129,7 +129,7 @@ const faces = computed(() =>
     type="button"
     class="button-type-toggle"
     :disabled="disabled"
-    :aria-label="modelId === 'simple-round-v1' ? '箱型（大ランプ）に切り替え' : '丸型に切り替え'"
+    :aria-label="modelId === 'simple-round-v1' ? '箱型 (大ランプ) に切り替え' : '丸型に切り替え'"
     @click.stop="emit('toggle')"
   >
     <span class="type-artwork" :class="{ 'is-static': !rotating }" aria-hidden="true">

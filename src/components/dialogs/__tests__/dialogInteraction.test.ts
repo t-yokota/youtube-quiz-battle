@@ -150,3 +150,36 @@ it('一般設定とデバッグ設定の値・順序・リセットを維持す�
   expect(useDebugStore().answerTimeLimitOverride).toBeNull()
   expect(number.value).toBe('10')
 })
+it('ドロップダウンはキーボードで選べ、Escと外側のタップではメニューだけを閉じる', async () => {
+  const press = async (key: string) => {
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    )
+    await flush()
+  }
+  button('#opener').click()
+  await flush()
+  const mode = button('#button-mode')
+  mode.focus()
+  await press('ArrowDown')
+  expect(mode.getAttribute('aria-expanded')).toBe('true')
+  await press('Escape')
+  expect(document.querySelector('#button-mode-list')).toBeNull()
+  expect(settings.value).toBe(true)
+  expect(document.activeElement).toBe(mode)
+
+  await press('Enter')
+  await press('ArrowUp')
+  expect(mode.getAttribute('aria-activedescendant')).toBe('button-mode-option-0')
+  await press(' ')
+  expect(useSettingsStore().button.renderMode).toBe('2d')
+
+  mode.click()
+  await flush()
+  document.querySelector<HTMLElement>('.select-backdrop')!.click()
+  await flush()
+  expect(document.querySelector('#button-mode-list')).toBeNull()
+  expect(settings.value).toBe(true)
+  await press('Escape')
+  expect(settings.value).toBe(false)
+})
