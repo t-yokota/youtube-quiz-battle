@@ -27,8 +27,6 @@ useModalLayer(overlayRef, () => props.isOpen, {
   label: () => (props.progress ? '前回の続きがあります' : 'クイズを開始'),
   priority: 1500,
   focusContainer: true,
-  // 下部の更新通知は、窓を閉じなくても選べるようにする
-  companionSelector: '.pwa-update-prompt',
 })
 
 const completedCount = computed(() => props.progress?.results.length ?? 0)

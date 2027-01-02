@@ -112,7 +112,9 @@ afterEach(() => {
   isMounted = false
   host.remove()
   // 閉じるアニメーション中に残った窓を、次のテストへ持ち越さない
-  document.querySelectorAll('.start-dialog').forEach((element) => element.remove())
+  document
+    .querySelectorAll('.start-dialog, .pwa-update-layer')
+    .forEach((element) => element.remove())
   vi.clearAllTimers()
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -657,7 +659,9 @@ it('iOSでは同期フォーカスでキーボードが開く前にボタン領�
 async function reload() {
   window.dispatchEvent(new Event('pagehide'))
   app.unmount()
-  document.querySelectorAll('.start-dialog').forEach((element) => element.remove())
+  document
+    .querySelectorAll('.start-dialog, .pwa-update-layer')
+    .forEach((element) => element.remove())
   const pinia = createPinia()
   app = createApp(App).use(pinia)
   app.mount(host)
@@ -798,25 +802,62 @@ it('再生位置は一定間隔と画面を離れる時に保存し、再生前�
   expect(loadProgress('sample', quizFixture())?.videoTime).toBe(5.5)
 })
 
-it('窓の表示中も更新通知だけは操作でき、背面の操作は受け付けない', async () => {
+it('更新通知の表示中は開始窓も操作を受け付けず、閉じると窓へ戻る', async () => {
   needRefresh.value = true
   await flush()
-  const prompt = document.querySelector<HTMLElement>('.pwa-update-prompt')!
-  expect(prompt.closest('[inert]')).toBeNull()
-  const update = prompt.querySelector<HTMLButtonElement>('.pwa-update-action')!
-  update.focus()
-  expect(document.activeElement).toBe(update)
-  update.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }),
-  )
-  expect(document.activeElement).toBe(startButton())
-  host.querySelector<HTMLButtonElement>('[aria-label="設定を開く"]')!.click()
+  const layer = document.querySelector<HTMLElement>('.pwa-update-layer')!
+  expect(layer.closest('[inert]')).toBeNull()
+  expect(startButton().closest('[inert]')).not.toBeNull()
+  startButton().click()
   await flush()
-  expect(dialogText()).toContain('はじめる')
-  expect(host.querySelector('.app-container > main')!.closest('[inert]')).not.toBeNull()
-  update.click()
+  expect(document.querySelector('.start-dialog')).not.toBeNull()
+  layer.querySelector<HTMLButtonElement>('.pwa-update-dismiss')!.click()
   await flush()
-  expect(updateServiceWorker).toHaveBeenCalledWith(true)
+  expect(startButton().closest('[inert]')).toBeNull()
+  startButton().click()
+  await flush()
+  space()
+  await flush()
+  expect(store.currentState).toBe(GameState.TALKING)
+})
+
+it('開始待ちの更新通知はSpaceでの開始を止め、閉じると早押し操作へ戻す', async () => {
+  startButton().click()
+  await flush()
+  needRefresh.value = true
+  await flush()
+  space()
+  await flush()
+  expect(store.currentState).toBe(GameState.READY)
+  document.querySelector<HTMLButtonElement>('.pwa-update-dismiss')!.click()
+  await flush()
+  expect(document.activeElement?.closest('.game-ui')).not.toBeNull()
+  space()
+  await flush()
+  expect(store.currentState).toBe(GameState.TALKING)
+})
+
+it('プレイ中は更新通知を保留し、終了後に表示する', async () => {
+  startButton().click()
+  await flush()
+  space()
+  needRefresh.value = true
+  await flush()
+  expect(document.querySelector('.pwa-update-layer')).toBeNull()
+  for (const state of [
+    GameState.TALKING,
+    GameState.QUESTIONING,
+    GameState.ANSWERING,
+    GameState.WAITING,
+    GameState.REVEALING,
+  ]) {
+    store.currentState = state
+    await nextTick()
+    expect(document.querySelector('.pwa-update-layer')).toBeNull()
+  }
+  store.currentState = GameState.FINISHED
+  await flush()
+  expect(document.querySelector('.pwa-update-layer')).not.toBeNull()
 })
 
 it('最後の問題の途中なら、次の問題を案内せずスキップだけを伝える', async () => {

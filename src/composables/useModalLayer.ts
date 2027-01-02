@@ -6,8 +6,6 @@ interface ModalOptions {
   close?: () => void
   /** 開いた直後は操作要素ではなくダイアログ自体へフォーカスする（自動表示でフォーカス枠を出さない） */
   focusContainer?: boolean
-  /** 開いている間も操作できる、ダイアログ外の要素（更新通知など） */
-  companionSelector?: string
 }
 interface Layer extends ModalOptions {
   element: HTMLElement
@@ -38,18 +36,10 @@ function available(element: HTMLElement): boolean {
   }
   return true
 }
-function companions(layer: Layer): HTMLElement[] {
-  return layer.companionSelector
-    ? [...document.querySelectorAll<HTMLElement>(layer.companionSelector)]
-    : []
-}
-function belongsTo(layer: Layer, node: Node | null): boolean {
-  return layer.element.contains(node) || companions(layer).some((el) => el.contains(node))
-}
 function controls(layer: Layer) {
-  return [layer.element, ...companions(layer)]
-    .flatMap((root) => [...root.querySelectorAll<HTMLElement>(focusSelector)])
-    .filter((el) => el.tabIndex >= 0 && available(el))
+  return [...layer.element.querySelectorAll<HTMLElement>(focusSelector)].filter(
+    (el) => el.tabIndex >= 0 && available(el),
+  )
 }
 function focusLayer(layer: Layer) {
   const preferred = layer.lastFocus
@@ -80,12 +70,10 @@ function updateBackground() {
   const top = topLayer()
   if (!top) return
   // 背景をaria-hiddenにする前にフォーカスを移し、動的な要素削除にも追従する。
-  if (!belongsTo(top, document.activeElement)) focusLayer(top)
-  const allowed = new Set(companions(top))
+  if (!top.element.contains(document.activeElement)) focusLayer(top)
   function visit(parent: HTMLElement) {
     for (const element of [...parent.children]) {
-      if (!(element instanceof HTMLElement) || element === top!.element || allowed.has(element))
-        continue
+      if (!(element instanceof HTMLElement) || element === top!.element) continue
       if (element.contains(top!.element)) {
         visit(element)
         continue
@@ -126,11 +114,11 @@ function onFocus(event: FocusEvent) {
   if (!top) return
   if (event.target instanceof HTMLElement && top.element.contains(event.target))
     top.lastFocus = event.target
-  else if (!(event.target instanceof Node && belongsTo(top, event.target))) focusLayer(top)
+  else focusLayer(top)
 }
 function onPointer(event: Event) {
   const top = topLayer()
-  if (top && event.target instanceof Node && !belongsTo(top, event.target)) {
+  if (top && event.target instanceof Node && !top.element.contains(event.target)) {
     event.preventDefault()
     event.stopImmediatePropagation()
   }
@@ -201,8 +189,7 @@ export function useModalLayer(
       stop()
       if (!open || !node) return
       node.setAttribute('role', 'dialog')
-      // 併用できる要素がある場合は、読み上げの対象から外れないよう aria-modal を付けない
-      if (!options.companionSelector) node.setAttribute('aria-modal', 'true')
+      node.setAttribute('aria-modal', 'true')
       node.removeAttribute('inert')
       node.removeAttribute('aria-hidden')
       node.setAttribute(

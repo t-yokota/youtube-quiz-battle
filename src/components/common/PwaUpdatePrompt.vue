@@ -1,14 +1,41 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
+import { useModalLayer } from '@/composables/useModalLayer'
+import { PWA_UPDATE_TIMEOUT_MS } from '@/constants/timing'
+
+const props = defineProps<{
+  /** プレイ中など、画面を暗くして操作を止められない間は通知を保留する */
+  deferred?: boolean
+}>()
+const emit = defineEmits<{ 'visibility-change': [visible: boolean] }>()
 
 const { needRefresh, updateServiceWorker } = useRegisterSW()
 const isUpdating = ref(false)
 const updateFailed = ref(false)
+let updateTimer: number | undefined
+
+const isVisible = computed(() => isUpdating.value || (needRefresh.value && !props.deferred))
+watch(isVisible, (visible) => emit('visibility-change', visible), { immediate: true })
+
+const layerRef = ref<HTMLElement | null>(null)
+useModalLayer(layerRef, () => isVisible.value, {
+  label: '更新のお知らせ',
+  priority: 2400,
+  close: dismiss,
+  focusContainer: true,
+})
 
 function dismiss() {
+  if (isUpdating.value) return
   needRefresh.value = false
   updateFailed.value = false
+}
+
+function failUpdate() {
+  window.clearTimeout(updateTimer)
+  updateFailed.value = true
+  isUpdating.value = false
 }
 
 async function applyUpdate() {
@@ -16,60 +43,71 @@ async function applyUpdate() {
 
   isUpdating.value = true
   updateFailed.value = false
+  // 再読み込みが起きないまま、暗い画面で操作できなくなるのを防ぐ
+  updateTimer = window.setTimeout(failUpdate, PWA_UPDATE_TIMEOUT_MS)
   try {
     // このPromiseは更新要求の送信で完了し、再読み込み完了を待つものではない。
     // 成功時は更新中表示を維持し、タップへの応答が一瞬で元に戻るのを防ぐ。
     await updateServiceWorker(true)
   } catch {
-    updateFailed.value = true
-    isUpdating.value = false
+    failUpdate()
   }
 }
+
+onBeforeUnmount(() => window.clearTimeout(updateTimer))
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="pwa-update">
-      <aside
-        v-if="needRefresh || isUpdating"
-        class="pwa-update-prompt"
-        :class="{ 'pwa-update-toast': isUpdating }"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        <p class="pwa-update-message">
-          {{
-            isUpdating
-              ? '更新しています…'
-              : updateFailed
-                ? '更新できませんでした。もう一度お試しください'
-                : '新しいバージョンがあります'
-          }}
-        </p>
-        <div v-if="!isUpdating" class="pwa-update-actions">
-          <button type="button" class="pwa-update-dismiss" @click="dismiss">あとで</button>
-          <button
-            type="button"
-            class="pwa-update-action"
-            :disabled="isUpdating"
-            @click="applyUpdate"
-          >
-            {{ isUpdating ? '更新中…' : '更新' }}
-          </button>
-        </div>
-      </aside>
+      <div v-if="isVisible" ref="layerRef" class="pwa-update-layer">
+        <aside
+          class="pwa-update-prompt"
+          :class="{ 'pwa-update-toast': isUpdating }"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <p class="pwa-update-message">
+            {{
+              isUpdating
+                ? '更新しています…'
+                : updateFailed
+                  ? '更新できませんでした。もう一度お試しください'
+                  : '新しいバージョンがあります'
+            }}
+          </p>
+          <div v-if="!isUpdating" class="pwa-update-actions">
+            <button type="button" class="pwa-update-dismiss" @click="dismiss">あとで</button>
+            <button
+              type="button"
+              class="pwa-update-action"
+              :disabled="isUpdating"
+              @click="applyUpdate"
+            >
+              {{ isUpdating ? '更新中…' : '更新' }}
+            </button>
+          </div>
+        </aside>
+      </div>
     </Transition>
   </Teleport>
 </template>
 
 <style scoped>
-.pwa-update-prompt {
+.pwa-update-layer {
   position: fixed;
+  inset: 0;
+  z-index: 2400;
+  background: var(--overlay-bg);
+  outline: none;
+}
+
+.pwa-update-prompt {
+  position: absolute;
   left: max(1rem, env(safe-area-inset-left));
   right: max(1rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
-  z-index: 2400;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -153,14 +191,21 @@ async function applyUpdate() {
 
 .pwa-update-enter-active,
 .pwa-update-leave-active {
-  transition:
-    opacity var(--duration-base),
-    transform var(--duration-base);
+  transition: opacity var(--duration-base);
+}
+
+.pwa-update-enter-active .pwa-update-prompt,
+.pwa-update-leave-active .pwa-update-prompt {
+  transition: transform var(--duration-base);
 }
 
 .pwa-update-enter-from,
 .pwa-update-leave-to {
   opacity: 0;
+}
+
+.pwa-update-enter-from .pwa-update-prompt,
+.pwa-update-leave-to .pwa-update-prompt {
   transform: translateY(0.75rem);
 }
 
