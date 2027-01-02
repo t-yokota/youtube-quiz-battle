@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // GuideText コンポーネント
 // ガイドテキスト表示（LOADING/READY/TALKING状態）
-// READY ではボタンへ視線誘導する矢印モーションを表示する
+// READY ではボタンへ視線誘導する矢印モーションを、ボタンチェックの押下後は
+// 動画の再生開始まで、文言に続けて波打つ点を表示する
 
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useGameStore } from '@/stores/gameStore'
@@ -28,15 +29,25 @@ watch([() => gameStore.guideText, () => props.message, () => props.measureWidth]
 })
 onBeforeUnmount(() => observer?.disconnect())
 
-// READY時のみボタンへの視線誘導矢印を表示
-const showDownCue = computed(() => !props.hideDownCue && gameStore.currentState === GameState.READY)
+// 動画の再生開始を待つ間だけ、文言の後ろに波打つ点を表示
+const showWaitDots = computed(() => props.message === undefined && gameStore.isVideoStartPending)
+// READYの押下待ちの間だけ、ボタンへの視線誘導矢印を表示
+const showDownCue = computed(
+  () =>
+    !props.hideDownCue &&
+    gameStore.currentState === GameState.READY &&
+    !gameStore.isVideoStartPending,
+)
 </script>
 
 <template>
   <div class="guide-text">
-    <span ref="messageElement" class="guide-message">{{
-      props.message ?? gameStore.guideText
-    }}</span>
+    <span ref="messageElement" class="guide-message"
+      >{{ props.message ?? gameStore.guideText
+      }}<span v-if="showWaitDots" class="wait-dots" aria-hidden="true"
+        ><span class="wait-dot"></span><span class="wait-dot"></span
+        ><span class="wait-dot"></span></span
+    ></span>
     <span v-if="showDownCue" class="down-cue" aria-hidden="true">▼</span>
   </div>
 </template>
@@ -58,6 +69,42 @@ const showDownCue = computed(() => !props.hideDownCue && gameStore.currentState 
 
 .guide-message {
   margin: 0;
+}
+
+/* 動画の再生待ち: 左から順に跳ねる3つの点 */
+.wait-dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 0.375em;
+  vertical-align: 0.1em;
+}
+
+.wait-dot {
+  /* 端数pxの丸めで楕円にならないよう、縦横を整数pxに固定する */
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wait-dot-color);
+  animation: wave 0.9s ease-in-out infinite;
+}
+
+.wait-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.wait-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes wave {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-0.45em);
+  }
 }
 
 /* READY時: ボタンへの視線誘導（絶対配置で本文の上下センターを崩さない） */

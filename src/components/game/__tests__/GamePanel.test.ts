@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { expect, it, vi } from 'vitest'
 import GamePanel from '../GamePanel.vue'
 import { useGameStore } from '@/stores/gameStore'
-import { GameState } from '@/types'
+import { ButtonState, GameState } from '@/types'
 
 it('PCの終了時はカード自体を再プレイボタンに置き換える', async () => {
   const pinia = createPinia()
@@ -80,3 +80,29 @@ it.each([false, true])(
     }
   },
 )
+
+it('ボタンチェックの押下から動画の再生開始まで、矢印の代わりに待機の点を表示する', async () => {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const store = useGameStore()
+  const host = document.createElement('div')
+  const app = createApp(() => h(GamePanel)).use(pinia)
+  app.mount(host)
+  try {
+    store.transitionToState(GameState.READY)
+    await nextTick()
+    expect(host.querySelector('.wait-dots')).toBeNull()
+
+    store.setButtonState(ButtonState.PUSHED)
+    await nextTick()
+    expect(host.querySelector('.guide-message')?.textContent).toBe('動画を再生します')
+    expect(host.querySelectorAll('.wait-dot')).toHaveLength(3)
+    expect(host.querySelector('.down-cue')).toBeNull()
+
+    store.transitionToState(GameState.TALKING)
+    await nextTick()
+    expect(host.querySelector('.wait-dots')).toBeNull()
+  } finally {
+    app.unmount()
+  }
+})
